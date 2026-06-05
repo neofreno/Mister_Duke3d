@@ -1,0 +1,4 @@
+[submodule "src/DN3D"]
+	path = src/DN3D
+	url = https://github.com/jonof/jfduke3d.git
+	branch = master

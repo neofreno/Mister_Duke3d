@@ -1,0 +1,50 @@
+# Aviso de licencia — MiSTer_DN3D
+
+El código fuente de este proyecto (wrapper, video backend MiSTer, RTL FPGA y scripts)
+se distribuye bajo la **GNU General Public License versión 2** (GPL-2.0), de acuerdo con
+la licencia del código fuente original de DN3D publicado por id Software.
+
+---
+
+## GNU General Public License, versión 2
+
+Copyright (C) 1989, 1991 Free Software Foundation, Inc.
+Copyright (C) 1996 id Software (código de DN3D)
+Copyright (C) 2026 MiSTer_DN3D contributors
+
+Everyone is permitted to copy and distribute verbatim copies of this license document,
+but changing it is not allowed.
+
+### Preamble
+
+The licenses for most software are designed to take away your freedom to share and
+change it. By contrast, the GNU General Public License is intended to guarantee your
+freedom to share and change free software — to make sure the software is free for all
+its users.
+
+This General Public License applies to most of the Free Software Foundation's software
+and to any other program whose authors commit to using it. (Some other Free Software
+Foundation software is covered by the GNU Lesser General Public License instead.) You
+can apply it to your programs, too.
+
+When we speak of free software, we are referring to freedom, not price. Our General
+Public Licenses are designed to make sure that you have the freedom to distribute copies
+of free software (and charge for this service if you wish), that you receive source code
+or can get it if you want it, that you can change the software or use pieces of it in
+new free programs; and that you know you can do these things.
+
+[Texto completo: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html]
+
+---
+
+## Datos del juego — IMPORTANTE
+
+Los ficheros de datos de DN3D (`PAK0.PAK`, `PAK1.PAK` y cualquier otro asset del juego)
+**NO están incluidos** en este repositorio y **NO se redistribuyen**.
+
+Dichos ficheros son propiedad de id Software / Bethesda Softworks y están sujetos a las
+condiciones de la licencia comercial de DN3D. El usuario debe aportar sus propias copias
+legales del juego.
+
+La versión shareware gratuita de DN3D puede obtenerse legalmente en múltiples fuentes
+(GOG, Steam, DN3DSpasm, etc.) y contiene `PAK0.PAK` para el episodio 1.

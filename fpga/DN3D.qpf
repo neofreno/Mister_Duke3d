@@ -1,0 +1,6 @@
+QUARTUS_VERSION = "18.1"
+DATE = "2026.05.08"
+
+# Revisions
+
+PROJECT_REVISION = "DN3D"

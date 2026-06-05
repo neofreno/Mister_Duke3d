@@ -1,0 +1,49 @@
+# Build outputs
+build/
+*.o
+*.a
+*.elf
+
+# Release artifacts
+dist/*.zip
+dist/_Reference/
+
+# Quartus build
+rtl/db/
+rtl/incremental_db/
+rtl/output_files/
+rtl/simulation/
+*.qws
+db/
+incremental_db/
+*.flow.rpt
+*.map.rpt
+*.map.smsg
+*.map.summary
+*.sof
+*.cdf
+build_id.v
+quartus_compile.log
+quartus_compile*.log
+compile_*.log
+
+# IDE
+.vscode/settings.json
+*.swp
+*.swo
+*~
+
+# Referencias locales externas
+sonic_mania_ref/
+
+# macOS
+.DS_Store
+
+# MiSTer game data (NUNCA redistribuir)
+**/id1/PAK0.PAK
+**/id1/PAK1.PAK
+**/id1/*.pak
+**/id1/*.PAK
+
+# Logs de ejecución
+games/DN3D/logs/

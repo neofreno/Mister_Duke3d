@@ -1,0 +1,67 @@
+# Makefile.mister — build conveniente para MiSTer_DN3D
+#
+# Llama a build-armhf.sh bajo el capó. Requiere el toolchain armhf
+# instalado (ver tools/build-armhf.sh setup).
+#
+# Targets:
+#   make -f Makefile.mister              → construye todo (wrapper + engine)
+#   make -f Makefile.mister wrapper      → solo el wrapper HPS
+#   make -f Makefile.mister engine       → solo DN3D-mister
+#   make -f Makefile.mister package      → genera el ZIP de release
+#   make -f Makefile.mister deploy IP=<ip> → despliega a MiSTer
+#   make -f Makefile.mister clean        → borra build/
+
+TOOLS := ./tools
+BUILD := ./build/armhf
+
+.PHONY: all wrapper engine package deploy clean submodule help
+
+# ----- Objetivo por defecto -----
+all: wrapper engine
+
+submodule:
+	@echo "[submodule] Actualizando submódulo TyrDN3D..."
+	git submodule update --init --recursive
+
+wrapper: submodule
+	@echo "[make] Compilando wrapper HPS..."
+	bash $(TOOLS)/build-armhf.sh wrapper
+
+engine: submodule
+	@echo "[make] Compilando engine DN3D-mister..."
+	bash $(TOOLS)/build-armhf.sh engine
+
+package: all
+	@echo "[make] Empaquetando release..."
+	bash $(TOOLS)/package-release.sh
+
+deploy: all
+	@if [ -z "$(IP)" ]; then \
+		echo "ERROR: especifica IP=<ip_mister>  ej: make -f Makefile.mister deploy IP=192.168.1.100"; \
+		exit 1; \
+	fi
+	bash $(TOOLS)/deploy-to-mister.sh $(IP)
+
+clean:
+	@echo "[make] Limpiando build/..."
+	rm -rf build/
+
+help:
+	@echo ""
+	@echo "  MiSTer_DN3D — Makefile.mister"
+	@echo ""
+	@echo "  make -f Makefile.mister [target]"
+	@echo ""
+	@echo "  Targets:"
+	@echo "    all        Compilar wrapper + engine (por defecto)"
+	@echo "    wrapper    Solo el wrapper HPS (MiSTer_DN3D)"
+	@echo "    engine     Solo el engine ARM (DN3D-mister)"
+	@echo "    package    Generar ZIP de release en dist/"
+	@echo "    deploy     Desplegar a MiSTer  (requiere IP=<ip>)"
+	@echo "    clean      Borrar build/"
+	@echo "    submodule  Actualizar submódulo TyrDN3D"
+	@echo ""
+	@echo "  Primera vez:"
+	@echo "    bash tools/build-armhf.sh setup"
+	@echo "    make -f Makefile.mister all"
+	@echo ""

@@ -1,0 +1,43 @@
+diff --git a/Makefile b/Makefile
+index c16d036..7533904 100644
+--- a/Makefile
++++ b/Makefile
+@@ -561,6 +561,7 @@ $(1)/%.o:	common/m68k/%.s		; $$(do_as_o_s)
+ endif
+ $(1)/%.o:	common/%.c	; $$(do_cc_o_c)
+ $(1)/%.o:	NQ/%.c		; $$(do_cc_o_c)
++$(1)/%.o:	../platform/mister/%.c	; $$(do_cc_o_c)
+ $(1)/%.res:	common/%.rc	; $$(do_windres_res_rc)
+ $(1)/%.res:	NQ/%.rc		; $$(do_windres_res_rc)
+ endef
+@@ -958,6 +959,9 @@ CL_LFLAGS += $(SDL_LFLAGS)
+ else ifeq ($(VID_TARGET),atari)
+ CL_OBJS += vid_atari.o vid_atari_asm.o
+ SW_OBJS += vid_atari.o vid_atari_asm.o
++else ifeq ($(VID_TARGET),mister)
++SW_OBJS += vid_mister.o native_video_writer.o
++CL_CPPFLAGS += -DMISTER_PLATFORM
+ endif
+ 
+ # ----------------
+@@ -980,6 +984,10 @@ else ifeq ($(IN_TARGET),sdl)
+ CL_OBJS += in_sdl.o sdl_common.o
+ else ifeq ($(IN_TARGET),atari)
+ CL_OBJS += in_atari.o keys_atari_asm.o
++else ifeq ($(IN_TARGET),mister)
++CL_OBJS += input_sdl.o
++CL_CPPFLAGS += $(SDL_CFLAGS)
++CL_LFLAGS += $(SDL_LFLAGS)
+ endif
+ 
+ # ----------------
+@@ -1017,6 +1025,9 @@ CL_CPPFLAGS += $(SDL_CFLAGS)
+ CL_LFLAGS += $(SDL_LFLAGS)
+ else ifeq ($(SND_TARGET),atari)
+ CL_OBJS += snd_atari.o
++else ifeq ($(SND_TARGET),alsa)
++CL_OBJS += snd_alsa.o
++CL_LIBS += asound
+ endif
+ 
+ # ----------------------------------------------------------------------------
