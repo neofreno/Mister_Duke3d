@@ -133,6 +133,10 @@ try {
         Invoke-BashStep -Label 'Limpiando artefactos del game' -Arguments @('./tools/build-armhf.sh', 'clean')
     }
 
+    if ($clean -and ($buildEverything -or $wrapper)) {
+        Invoke-BashStep -Label 'Limpiando artefactos del wrapper' -Arguments @('./tools/build-armhf.sh', 'clean-wrapper')
+    }
+
     if ($buildEverything) {
         Invoke-BashStep -Label 'Compilando wrapper + game + runtime' -Arguments @('./tools/build-armhf.sh', 'all')
     }

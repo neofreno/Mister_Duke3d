@@ -19,10 +19,11 @@ MiSTer OSD
     -> valida duke3d.grp
        -> execve() DN3D-mister
             -> render software 320x200 (8-bit palettized)
-            -> VID_MiSTer_Update(): convierte paleta -> RGB565
-            -> NativeVideoWriter: escribe BUF0/BUF1 en DDR3 @0x3A000000
+        -> showframe() (MISTER_PLATFORM): convierte paleta -> RGB565
+        -> native_video_writer: escribe BUF0/BUF1 en DDR3 @0x3A000000
+        -> audio por ALSA (HPS Linux)
   FPGA: native_video_reader
-       -> lee DDR3, genera timings 320x224@60Hz
+      -> lee DDR3 y genera salida de video nativa 15 kHz
        -> salida HDMI / DAC / CRT
 ```
 
@@ -32,8 +33,8 @@ MiSTer OSD
 |----------|--------------|-------------|-------------------------------------|
 | CTRL     | +0x00000     | 64 B        | active_buf, frame_counter (ARM→FPGA)|
 | FEEDBACK | +0x00040     | 64 B        | displayed_buf, vblank_cnt (FPGA→ARM)|
-| BUF0     | +0x00100     | 143 360 B   | 320×224 × 2 bytes RGB565            |
-| BUF1     | +0x23100     | 143 360 B   | 320×224 × 2 bytes RGB565            |
+| BUF0     | +0x00100     | 153 600 B   | 320×240 × 2 bytes RGB565            |
+| BUF1     | +0x25900     | 153 600 B   | 320×240 × 2 bytes RGB565            |
 
 Base física: `0x3A000000`
 
@@ -119,7 +120,10 @@ los problemas de Quartus dentro del workspace sincronizado, y luego copia el
 `-wrapper` compila solo el wrapper HPS. `-game` compila solo el engine y luego
 prepara el runtime ARM asociado. Por defecto, `-game` usa compilacion
 incremental (`make`). Si quieres recompilar el engine desde cero, añade
-`-clean`.
+`-clean` junto con `-game`.
+
+Con `-wrapper -clean`, el script limpia primero los artefactos del wrapper y
+luego recompila el wrapper antes de preparar el runtime ARM.
 
 ```bash
 # Toolchain armhf (una vez)
@@ -162,9 +166,9 @@ glibc instalada en la MiSTer.
 1. MiSTer arranca Duke Nukem 3D desde `_Other`.
 2. El wrapper valida `duke3d.grp` y lanza el engine.
 3. Aparece el menú de Duke Nukem 3D en 240p/HDMI.
-4. Se puede jugar `e1m1` con teclado y ratón USB.
+4. Se puede jugar el primer nivel (`E1L1: Hollywood Holocaust`) con teclado y ratón USB.
 5. El frame counter DDR3 avanza sin tearing evidente.
-6. Audio básico por ALSA funciona sin cortes graves.
+6. Audio básico por ALSA (ruta HPS Linux) funciona sin cortes graves.
 
 ## Licencia
 

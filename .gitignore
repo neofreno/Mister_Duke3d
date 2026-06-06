@@ -36,6 +36,7 @@ compile_*.log
 
 # Referencias locales externas
 sonic_mania_ref/
+sonic_mania_ref/**
 
 # macOS
 .DS_Store

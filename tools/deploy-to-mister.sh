@@ -11,6 +11,7 @@
 # El script copia (con rsync, sin --delete para preservar datos del usuario):
 #   - El wrapper MiSTer_DN3D a /media/fat/
 #   - El engine DN3D-mister a /media/fat/games/DN3D/bin/
+#   - El contenido de dist/game a /media/fat/games/DN3D/ (solo faltantes)
 #   - El core FPGA (si existe) a /media/fat/_Other/
 #
 # NO borra ni sobreescribe PAK0.PAK, savegames, ni configs existentes.
@@ -108,6 +109,16 @@ remote_rsync_dir() {
     local src_dir="$1"
     local dst_dir="$2"
     rsync -rlt --no-perms --no-owner --no-group \
+        -e "${RSYNC_SSHPASS}ssh ${SSH_OPTS_CTL}" \
+        "${src_dir}/" \
+        "${MISTER_USER}@${MISTER_IP}:${dst_dir}/"
+}
+
+# rsync de directorio preservando ficheros ya existentes en destino
+remote_rsync_dir_if_missing() {
+    local src_dir="$1"
+    local dst_dir="$2"
+    rsync -rlt --ignore-existing --no-perms --no-owner --no-group \
         -e "${RSYNC_SSHPASS}ssh ${SSH_OPTS_CTL}" \
         "${src_dir}/" \
         "${MISTER_USER}@${MISTER_IP}:${dst_dir}/"
@@ -251,6 +262,17 @@ if [ "${DEPLOY_GAME}" = "1" ]; then
     fi
 else
     echo "[deploy] engine DN3D ARM desactivado por selección."
+fi
+
+if [ "${DEPLOY_GAME}" = "1" ]; then
+    if [ -d "${DIST_DIR}/game" ] && [ -n "$(find "${DIST_DIR}/game" -mindepth 1 -print -quit 2>/dev/null)" ]; then
+        echo "[deploy] rsync: dist/game -> /media/fat/games/DN3D (solo faltantes)..."
+        remote_rsync_dir_if_missing "${DIST_DIR}/game" "/media/fat/games/DN3D"
+    else
+        echo "[deploy] AVISO: ${DIST_DIR}/game está vacío o no existe — omitiendo."
+    fi
+else
+    echo "[deploy] contenido dist/game desactivado por selección."
 fi
 
 if [ "${DEPLOY_GAME}" = "1" ]; then

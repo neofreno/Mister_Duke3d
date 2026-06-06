@@ -8,6 +8,8 @@
 #   ./tools/build-armhf.sh setup        # instalar toolchain (una vez)
 #   ./tools/build-armhf.sh wrapper      # compilar el wrapper HPS desde src/mister-wrapper-hps
 #   ./tools/build-armhf.sh engine       # compilar solo DN3D-mister
+#   ./tools/build-armhf.sh clean        # limpiar artefactos de compilacion del game
+#   ./tools/build-armhf.sh clean-wrapper # limpiar artefactos de compilacion del wrapper
 #   ./tools/build-armhf.sh test-video   # compilar herramienta de diagnóstico de video
 #   ./tools/build-armhf.sh all          # compilar todo
 #
@@ -198,6 +200,33 @@ cmd_engine() {
 }
 
 # --------------------------------------------------------------------------
+cmd_clean() {
+    echo "[clean] Limpiando artefactos del game (JFDuke3D)..."
+
+    DN3D_SRC="${ROOT_DIR}/src/DN3D"
+    if [ -d "${DN3D_SRC}" ] && [ -n "$(ls -A "${DN3D_SRC}" 2>/dev/null)" ]; then
+        make -C "${DN3D_SRC}" clean || true
+        make -C "${DN3D_SRC}/jfbuild" clean || true
+    fi
+
+    rm -f "${BUILD_DIR}/DN3D-mister"
+    echo "[clean] OK"
+}
+
+# --------------------------------------------------------------------------
+cmd_clean_wrapper() {
+    echo "[clean-wrapper] Limpiando artefactos del wrapper..."
+
+    if [ -d "${WRAPPER_FULL_SRC_DIR}" ] && [ -n "$(ls -A "${WRAPPER_FULL_SRC_DIR}" 2>/dev/null)" ]; then
+        make -C "${WRAPPER_FULL_SRC_DIR}" -f Makefile.DN3D clean || true
+    fi
+
+    rm -f "${BUILD_DIR}/MiSTer_DN3D"
+    rm -f "${WRAPPER_FULL_BUILD_DIR}/MiSTer_DN3D"
+    echo "[clean-wrapper] OK"
+}
+
+# --------------------------------------------------------------------------
 cmd_test_video() {
     echo "[test-video] Compilando herramienta de diagnóstico de video DDR3..."
     mkdir -p "${BUILD_DIR}"
@@ -224,11 +253,13 @@ case "${1:-help}" in
     setup)       cmd_setup      ;;
     wrapper)     cmd_wrapper    ;;
     engine)      cmd_engine     ;;
+    clean)       cmd_clean      ;;
+    clean-wrapper) cmd_clean_wrapper ;;
     runtime)     cmd_runtime    ;;
     test-video)  cmd_test_video ;;
     all)         cmd_all        ;;
     *)
-        echo "Uso: $0 {setup|wrapper|engine|runtime|test-video|all}"
+        echo "Uso: $0 {setup|wrapper|engine|clean|clean-wrapper|runtime|test-video|all}"
         exit 1
         ;;
 esac
