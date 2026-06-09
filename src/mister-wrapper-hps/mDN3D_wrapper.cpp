@@ -66,8 +66,10 @@ extern char **environ;  /* declarado en <unistd.h>; explícito para execve */
  * Rutas de instalación en MiSTer
  * --------------------------------------------------------------------- */
 static const char *kGamesDir       = "/media/fat/games/DN3D";
+static const char *kGamesPathArg   = "-j/media/fat/games/DN3D";
 static const char *kGroupFilePath  = "/media/fat/games/DN3D/duke3d.grp";
 static const char *kEnginePath     = "/media/fat/games/DN3D/bin/DN3D-mister";
+static const char *kCfgPath        = "/media/fat/games/DN3D/duke3d.cfg";
 static const char *kRBFPathDefault = "/media/fat/_Other/DN3D.rbf";
 static const char *kLogDir         = "/media/fat/games/DN3D/logs";
 static const char *kWrapperLogPath = "/media/fat/games/DN3D/logs/osd-wrapper.log";
@@ -539,6 +541,127 @@ static bool check_file_exists(const char *path)
     return stat(path, &st) == 0 && S_ISREG(st.st_mode);
 }
 
+static bool line_starts_with_key(const char *line, const char *key)
+{
+    while (*line == ' ' || *line == '\t') line++;
+    size_t klen = strlen(key);
+    if (strncmp(line, key, klen) != 0) return false;
+    char c = line[klen];
+    return (c == ' ' || c == '\t' || c == '=' || c == '\r' || c == '\n' || c == '\0');
+}
+
+static bool enforce_cfg_native_resolution(void)
+{
+    FILE *in = fopen(kCfgPath, "r");
+    if (!in) {
+        in = fopen(kCfgPath, "w");
+        if (!in) {
+            LOG_WARN("No se pudo crear %s: %s", kCfgPath, strerror(errno));
+            return false;
+        }
+        fprintf(in,
+                "[Screen Setup]\n"
+                "ScreenWidth = 320\n"
+                "ScreenHeight = 200\n"
+                "ScreenMode = 1\n"
+                "ScreenBPP = 8\n"
+                "\n[Setup]\n"
+                "ForceSetup = 0\n");
+        fclose(in);
+        LOG_INFO("cfg: creado %s con resolución nativa 320x200", kCfgPath);
+        return true;
+    }
+
+    char tmp_path[PATH_MAX];
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", kCfgPath);
+    FILE *out = fopen(tmp_path, "w");
+    if (!out) {
+        fclose(in);
+        LOG_WARN("No se pudo crear temporal %s: %s", tmp_path, strerror(errno));
+        return false;
+    }
+
+    bool saw_screen = false, in_screen = false;
+    bool saw_setup = false, in_setup = false;
+    bool wrote_w = false, wrote_h = false, wrote_mode = false, wrote_bpp = false;
+    bool wrote_force = false;
+
+    char line[1024];
+    while (fgets(line, sizeof(line), in)) {
+        if (line[0] == '[') {
+            if (in_screen) {
+                if (!wrote_w) fprintf(out, "ScreenWidth = 320\n");
+                if (!wrote_h) fprintf(out, "ScreenHeight = 200\n");
+                if (!wrote_mode) fprintf(out, "ScreenMode = 1\n");
+                if (!wrote_bpp) fprintf(out, "ScreenBPP = 8\n");
+                in_screen = false;
+            }
+            if (in_setup) {
+                if (!wrote_force) fprintf(out, "ForceSetup = 0\n");
+                in_setup = false;
+            }
+
+            if (strncmp(line, "[Screen Setup]", 14) == 0) {
+                saw_screen = true;
+                in_screen = true;
+            } else if (strncmp(line, "[Setup]", 7) == 0) {
+                saw_setup = true;
+                in_setup = true;
+            }
+
+            fputs(line, out);
+            continue;
+        }
+
+        if (in_screen) {
+            if (line_starts_with_key(line, "ScreenWidth")) { fprintf(out, "ScreenWidth = 320\n"); wrote_w = true; continue; }
+            if (line_starts_with_key(line, "ScreenHeight")) { fprintf(out, "ScreenHeight = 200\n"); wrote_h = true; continue; }
+            if (line_starts_with_key(line, "ScreenMode")) { fprintf(out, "ScreenMode = 1\n"); wrote_mode = true; continue; }
+            if (line_starts_with_key(line, "ScreenBPP")) { fprintf(out, "ScreenBPP = 8\n"); wrote_bpp = true; continue; }
+        }
+        if (in_setup) {
+            if (line_starts_with_key(line, "ForceSetup")) { fprintf(out, "ForceSetup = 0\n"); wrote_force = true; continue; }
+        }
+
+        fputs(line, out);
+    }
+
+    if (in_screen) {
+        if (!wrote_w) fprintf(out, "ScreenWidth = 320\n");
+        if (!wrote_h) fprintf(out, "ScreenHeight = 200\n");
+        if (!wrote_mode) fprintf(out, "ScreenMode = 1\n");
+        if (!wrote_bpp) fprintf(out, "ScreenBPP = 8\n");
+    }
+    if (in_setup) {
+        if (!wrote_force) fprintf(out, "ForceSetup = 0\n");
+    }
+    if (!saw_screen) {
+        fprintf(out,
+                "\n[Screen Setup]\n"
+                "ScreenWidth = 320\n"
+                "ScreenHeight = 200\n"
+                "ScreenMode = 1\n"
+                "ScreenBPP = 8\n");
+    }
+    if (!saw_setup) {
+        fprintf(out,
+                "\n[Setup]\n"
+                "ForceSetup = 0\n");
+    }
+
+    fclose(in);
+    fclose(out);
+
+    if (rename(tmp_path, kCfgPath) < 0) {
+        LOG_WARN("No se pudo reemplazar %s: %s", kCfgPath, strerror(errno));
+        unlink(tmp_path);
+        return false;
+    }
+
+    LOG_INFO("cfg: forzada resolución 320x200 en %s", kCfgPath);
+    return true;
+}
+
 static bool validate_environment(const char *rbf_path)
 {
     bool ok = true;
@@ -553,6 +676,7 @@ static bool validate_environment(const char *rbf_path)
         LOG_ERROR("No se encuentra el engine en %s", kEnginePath);
         ok = false;
     }
+    (void)enforce_cfg_native_resolution();
     if (!check_file_exists(rbf_path))
         LOG_WARN("RBF no encontrado en %s; asumiendo cargado por OSD", rbf_path);
     return ok;
@@ -714,6 +838,7 @@ static void build_child_env(const char *rbf_path)
     setenv("SDL_RENDER_DRIVER",  "software",1);
     setenv("SDL_AUDIODRIVER",    "alsa",    1);
     setenv("ALSA_CARD",          "default", 1);
+    setenv("AUDIODEV",           "default", 1);
 #ifdef MISTER_DN3D_FULL_WRAPPER
     const uint32_t fps_overlay = g_full_ui_ready ? user_io_status_get("[12:11]") : 0;
     setenv("DN3D_FPS_OVERLAY",
@@ -731,10 +856,7 @@ static void build_child_env(const char *rbf_path)
 
 static bool child_option_music_disabled(void)
 {
-#ifdef MISTER_DN3D_FULL_WRAPPER
-    if (g_full_ui_ready)
-        return user_io_status_get("[10]") != 0;
-#endif
+    /* Never force -nocdaudio from wrapper; let game config control music. */
     return false;
 }
 
@@ -841,9 +963,9 @@ static int launch_engine_once(const char *rbf_path)
 
         prctl(PR_SET_NAME, "DN3D-mister", 0, 0, 0);
 
-        const char *child_argv[5] = { kEnginePath, "-basedir", kGamesDir, nullptr, nullptr };
+        const char *child_argv[5] = { kEnginePath, kGamesPathArg, nullptr, nullptr, nullptr };
         if (music_disabled)
-            child_argv[3] = "-nocdaudio";
+            child_argv[2] = "-nocdaudio";
         execve(kEnginePath, const_cast<char **>(child_argv), environ);
 
         int exec_errno = errno;

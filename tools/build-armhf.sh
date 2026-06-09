@@ -63,7 +63,7 @@ cmd_setup() {
         sudo apt-get update
         sudo apt-get install -y gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf \
              binutils-arm-linux-gnueabihf libasound2-dev:armhf \
-             libsdl2-dev:armhf qemu-user-static patchelf
+               libsdl2-dev:armhf libvorbis-dev:armhf qemu-user-static patchelf
     else
         echo "[setup] No se detectó apt-get. Instala manualmente:"
         echo "  - gcc-arm-linux-gnueabihf"
@@ -160,11 +160,23 @@ cmd_engine() {
         CXXFLAGS="" \
         bin2c
 
+    # Fuerza recompilación del engine de jfbuild con soporte MiSTer.
+    # Si libengine.a queda de una build previa (sin MISTER_PLATFORM),
+    # el link final de duke3d puede salir sin native_video_writer.
+    rm -f "${DN3D_SRC}/jfbuild/libengine.a" "${DN3D_SRC}/jfbuild/libeditor.a"
+    # Fuerza recompilación de jfaudiolib para no arrastrar audio backend viejo
+    # (driver_sdl.c puede cambiar sin que make regenere la librería en incremental).
+    rm -f "${DN3D_SRC}/jfaudiolib/libjfaudiolib.a"
+    # IMPORTANTE: también borra .o de jfaudiolib para que cambios de flags
+    # (HAVE_VORBIS/HAVE_ALSA) se reflejen en compilación y no queden objetos stale.
+    rm -f "${DN3D_SRC}/jfaudiolib/src"/*.o
+
     # Buscar SDL2 en el sysroot armhf (pkg-config para cross-compilación).
     # Con «libsdl2-dev:armhf» instalado en Debian multiarch la ruta es:
     #   /usr/lib/arm-linux-gnueabihf/pkgconfig/sdl2.pc
     # Si no existe, intentamos el pkg-config del host como fallback.
     _SDL_PKGCONFIG_PATH="/usr/lib/arm-linux-gnueabihf/pkgconfig"
+    _ARMHF_PKGCONFIG_PATH="${_SDL_PKGCONFIG_PATH}:/usr/share/pkgconfig"
     if PKG_CONFIG_PATH="${_SDL_PKGCONFIG_PATH}" pkg-config --exists sdl2 2>/dev/null; then
         SDL_CFLAGS_VAL="$(PKG_CONFIG_PATH=${_SDL_PKGCONFIG_PATH} pkg-config --cflags sdl2)"
         SDL_LFLAGS_VAL="$(PKG_CONFIG_PATH=${_SDL_PKGCONFIG_PATH} pkg-config --libs   sdl2)"
@@ -173,8 +185,31 @@ cmd_engine() {
         SDL_LFLAGS_VAL="$(sdl2-config --libs   2>/dev/null || echo '-lSDL2')"
     fi
 
+    PKG_CONFIG_PATH="${_ARMHF_PKGCONFIG_PATH}" \
+    PKG_CONFIG_LIBDIR="${_ARMHF_PKGCONFIG_PATH}" \
+    make -C "${DN3D_SRC}/jfbuild" \
+        CC="${CC}" \
+        CXX="${CXX}" \
+        HOSTCC="${HOSTCC}" \
+        HOSTCXX="${HOSTCXX}" \
+        STRIP="${STRIP}" \
+        CFLAGS="${CFLAGS}" \
+        CXXFLAGS="${CFLAGS}" \
+        PLATFORM=LINUX \
+        RENDERTYPE=SDL \
+        MISTER_PLATFORM=1 \
+        USE_POLYMOST=0 \
+        USE_OPENGL=0 \
+        USE_ASM=0 \
+        RELEASE=1 \
+        SDLCONFIG_CFLAGS="${SDL_CFLAGS_VAL}" \
+        SDLCONFIG_LIBS="${SDL_LFLAGS_VAL}" \
+        libengine.a
+
     # JFDuke3D usa su propio Makefile; compilamos el binario de Linux/SDL
     # y luego lo renombramos al ejecutable esperado por el wrapper.
+    PKG_CONFIG_PATH="${_ARMHF_PKGCONFIG_PATH}" \
+    PKG_CONFIG_LIBDIR="${_ARMHF_PKGCONFIG_PATH}" \
     make -C "${DN3D_SRC}" \
         CC="${CC}" \
         CXX="${CXX}" \
