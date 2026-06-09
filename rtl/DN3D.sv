@@ -190,8 +190,8 @@ localparam CONF_STR = {
     "-;",
     "T[22],Restart;",
     "-;",
-    "J1,Fire,Jump,Next Weapon,Prev Weapon,Select,Start;",
-    "jn,A,B,X,Y,Select,Start;",
+    "J1,Fire,Jump,Next Weapon,Prev Weapon,Open,Run,Select,Start;",
+    "jn,A,B,X,Y,L,R,Select,Start;",
     "V,v",`BUILD_DATE
 };
 

@@ -380,6 +380,11 @@ static void full_wrapper_service_ui(void)
 
 static int  g_joy_fds[MAX_JOY_DEVS]          = { -1, -1 };
 static char g_joy_devpaths[MAX_JOY_DEVS][64] = {};
+static uint32_t g_joy_raw_mask[MAX_JOY_DEVS] = {};
+static int8_t g_joy_raw_lx[MAX_JOY_DEVS] = {};
+static int8_t g_joy_raw_ly[MAX_JOY_DEVS] = {};
+static int8_t g_joy_raw_rx[MAX_JOY_DEVS] = {};
+static int8_t g_joy_raw_ry[MAX_JOY_DEVS] = {};
 
 static bool input_bit_is_set(const uint8_t *bits, int code)
 {
@@ -508,32 +513,44 @@ static void joy_poll(void)
             if (ev.type == EV_KEY) {
                 uint32_t bit = evkey_to_joymask(ev.code);
                 if (bit) {
-                    if (ev.value) g_joy_shm->joy_mask[p] |= bit;
-                    else          g_joy_shm->joy_mask[p] &= ~bit;
+                    if (ev.value) g_joy_raw_mask[p] |= bit;
+                    else          g_joy_raw_mask[p] &= ~bit;
                 }
             } else if (ev.type == EV_ABS) {
                 int8_t norm = evabs_to_i8((int)ev.value);
-                if (ev.code == ABS_X)  g_joy_shm->left_stick_x[p]  = norm;
-                if (ev.code == ABS_Y)  g_joy_shm->left_stick_y[p]  = norm;
-                if (ev.code == ABS_RX) g_joy_shm->right_stick_x[p] = norm;
-                if (ev.code == ABS_RY) g_joy_shm->right_stick_y[p] = norm;
-                if (ev.code == ABS_Z)  g_joy_shm->right_stick_x[p] = norm;
-                if (ev.code == ABS_RZ) g_joy_shm->right_stick_y[p] = norm;
+                if (ev.code == ABS_X)  g_joy_raw_lx[p] = norm;
+                if (ev.code == ABS_Y)  g_joy_raw_ly[p] = norm;
+                if (ev.code == ABS_RX) g_joy_raw_rx[p] = norm;
+                if (ev.code == ABS_RY) g_joy_raw_ry[p] = norm;
+                if (ev.code == ABS_Z)  g_joy_raw_rx[p] = norm;
+                if (ev.code == ABS_RZ) g_joy_raw_ry[p] = norm;
                 if (ev.code == ABS_HAT0X) {
-                    g_joy_shm->joy_mask[p] &= ~(QJOY_LEFT | QJOY_RIGHT);
-                    if (ev.value < 0) g_joy_shm->joy_mask[p] |= QJOY_LEFT;
-                    if (ev.value > 0) g_joy_shm->joy_mask[p] |= QJOY_RIGHT;
+                    g_joy_raw_mask[p] &= ~(QJOY_LEFT | QJOY_RIGHT);
+                    if (ev.value < 0) g_joy_raw_mask[p] |= QJOY_LEFT;
+                    if (ev.value > 0) g_joy_raw_mask[p] |= QJOY_RIGHT;
                 }
                 if (ev.code == ABS_HAT0Y) {
-                    g_joy_shm->joy_mask[p] &= ~(QJOY_UP | QJOY_DOWN);
-                    if (ev.value < 0) g_joy_shm->joy_mask[p] |= QJOY_UP;
-                    if (ev.value > 0) g_joy_shm->joy_mask[p] |= QJOY_DOWN;
+                    g_joy_raw_mask[p] &= ~(QJOY_UP | QJOY_DOWN);
+                    if (ev.value < 0) g_joy_raw_mask[p] |= QJOY_UP;
+                    if (ev.value > 0) g_joy_raw_mask[p] |= QJOY_DOWN;
                 }
             }
         }
+
+        g_joy_shm->left_stick_x[p] = g_joy_raw_lx[p];
+        g_joy_shm->left_stick_y[p] = g_joy_raw_ly[p];
+        g_joy_shm->right_stick_x[p] = g_joy_raw_rx[p];
+        g_joy_shm->right_stick_y[p] = g_joy_raw_ry[p];
+        g_joy_shm->joy_mask[p] = g_joy_raw_mask[p];
+
         if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
             close(fd);
             g_joy_fds[p] = -1;
+            g_joy_raw_mask[p] = 0;
+            g_joy_raw_lx[p] = 0;
+            g_joy_raw_ly[p] = 0;
+            g_joy_raw_rx[p] = 0;
+            g_joy_raw_ry[p] = 0;
             g_joy_shm->joy_mask[p] = 0;
         }
     }
@@ -544,17 +561,28 @@ static void joy_poll_from_full_wrapper(void)
 {
     if (!g_joy_shm) return;
 
+    const uint32_t valid_bits = QJOY_RIGHT | QJOY_LEFT | QJOY_DOWN | QJOY_UP |
+                                QJOY_A | QJOY_B | QJOY_X | QJOY_Y |
+                                QJOY_L | QJOY_R | QJOY_SELECT | QJOY_START;
+
     for (int p = 0; p < DN3D_JOY_MAX_PLAYERS; ++p) {
+        uint32_t raw_mask = g_joy_raw_mask[p];
+        uint32_t mapped_mask = build_joy_mask(p);
         int8_t lx = 0, ly = 0, rx = 0, ry = 0;
         if (input_get_analog_stick(p, 0, &lx, &ly)) {
+            if (abs((int)g_joy_raw_lx[p]) > abs((int)lx)) lx = g_joy_raw_lx[p];
+            if (abs((int)g_joy_raw_ly[p]) > abs((int)ly)) ly = g_joy_raw_ly[p];
             g_joy_shm->left_stick_x[p] = lx;
             g_joy_shm->left_stick_y[p] = ly;
         }
         if (input_get_analog_stick(p, 1, &rx, &ry)) {
+            if (abs((int)g_joy_raw_rx[p]) > abs((int)rx)) rx = g_joy_raw_rx[p];
+            if (abs((int)g_joy_raw_ry[p]) > abs((int)ry)) ry = g_joy_raw_ry[p];
             g_joy_shm->right_stick_x[p] = rx;
             g_joy_shm->right_stick_y[p] = ry;
         }
-        g_joy_shm->joy_mask[p] = build_joy_mask(p);
+
+        g_joy_shm->joy_mask[p] = (raw_mask | mapped_mask) & valid_bits;
     }
 }
 #endif
@@ -925,6 +953,7 @@ static int wait_for_child_nonblocking(pid_t child)
         }
     #ifdef MISTER_DN3D_FULL_WRAPPER
         full_wrapper_service_ui();
+        joy_poll();
         joy_poll_from_full_wrapper();
     #else
         joy_poll();
@@ -1077,10 +1106,10 @@ static int mDN3D_wrapper_run(int argc, char *argv[])
 
     arm_clock_scale_up();
     joy_shm_create();
-#ifdef MISTER_DN3D_FULL_WRAPPER
-    LOG_INFO("joy: botones+analog desde Main_MiSTer input.cpp");
-#else
     joy_scan_devices();
+#ifdef MISTER_DN3D_FULL_WRAPPER
+    LOG_INFO("joy: analog=Main_MiSTer, botones=Main_MiSTer+evdev");
+#else
     LOG_INFO("joy: fuente=evdev");
 #endif
 
