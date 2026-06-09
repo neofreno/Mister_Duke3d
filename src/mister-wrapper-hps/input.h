@@ -157,4 +157,6 @@ void input_advanced_save_entry(advancedButtonMap *abm_entry, int devnum);
 void input_advanced_clear(int devnum);
 void input_advanced_delete(advancedButtonMap *todel, int devnum);
 
+int input_get_analog_stick(int player, int stick, int8_t *x, int8_t *y);
+
 #endif

@@ -482,6 +482,21 @@ static uint32_t evkey_to_joymask(uint16_t code)
     }
 }
 
+static int8_t evabs_to_i8(int value)
+{
+    /* Common evdev ranges: 0..255, 0..65535, or -32768..32767. */
+    if (value >= 0 && value <= 255) {
+        return (int8_t)(value - 128);
+    }
+    if (value >= 0 && value <= 65535) {
+        int scaled = (value * 255) / 65535;
+        return (int8_t)(scaled - 128);
+    }
+    if (value < -32768) value = -32768;
+    if (value > 32767) value = 32767;
+    return (int8_t)(value / 256);
+}
+
 static void joy_poll(void)
 {
     if (!g_joy_shm) return;
@@ -497,11 +512,13 @@ static void joy_poll(void)
                     else          g_joy_shm->joy_mask[p] &= ~bit;
                 }
             } else if (ev.type == EV_ABS) {
-                int8_t norm = (int8_t)((int)ev.value - 128);
+                int8_t norm = evabs_to_i8((int)ev.value);
                 if (ev.code == ABS_X)  g_joy_shm->left_stick_x[p]  = norm;
                 if (ev.code == ABS_Y)  g_joy_shm->left_stick_y[p]  = norm;
                 if (ev.code == ABS_RX) g_joy_shm->right_stick_x[p] = norm;
                 if (ev.code == ABS_RY) g_joy_shm->right_stick_y[p] = norm;
+                if (ev.code == ABS_Z)  g_joy_shm->right_stick_x[p] = norm;
+                if (ev.code == ABS_RZ) g_joy_shm->right_stick_y[p] = norm;
                 if (ev.code == ABS_HAT0X) {
                     g_joy_shm->joy_mask[p] &= ~(QJOY_LEFT | QJOY_RIGHT);
                     if (ev.value < 0) g_joy_shm->joy_mask[p] |= QJOY_LEFT;
@@ -528,6 +545,15 @@ static void joy_poll_from_full_wrapper(void)
     if (!g_joy_shm) return;
 
     for (int p = 0; p < DN3D_JOY_MAX_PLAYERS; ++p) {
+        int8_t lx = 0, ly = 0, rx = 0, ry = 0;
+        if (input_get_analog_stick(p, 0, &lx, &ly)) {
+            g_joy_shm->left_stick_x[p] = lx;
+            g_joy_shm->left_stick_y[p] = ly;
+        }
+        if (input_get_analog_stick(p, 1, &rx, &ry)) {
+            g_joy_shm->right_stick_x[p] = rx;
+            g_joy_shm->right_stick_y[p] = ry;
+        }
         g_joy_shm->joy_mask[p] = build_joy_mask(p);
     }
 }
@@ -898,8 +924,8 @@ static int wait_for_child_nonblocking(pid_t child)
             }
         }
     #ifdef MISTER_DN3D_FULL_WRAPPER
-        joy_poll_from_full_wrapper();
         full_wrapper_service_ui();
+        joy_poll_from_full_wrapper();
     #else
         joy_poll();
     #endif
@@ -1052,9 +1078,10 @@ static int mDN3D_wrapper_run(int argc, char *argv[])
     arm_clock_scale_up();
     joy_shm_create();
 #ifdef MISTER_DN3D_FULL_WRAPPER
-    LOG_INFO("joy: fuente=Main_MiSTer input.cpp (build_joy_mask)");
+    LOG_INFO("joy: botones+analog desde Main_MiSTer input.cpp");
 #else
     joy_scan_devices();
+    LOG_INFO("joy: fuente=evdev");
 #endif
 
     int last_exit = EXIT_SUCCESS;

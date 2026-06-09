@@ -1213,6 +1213,8 @@ typedef struct
 	uint16_t advanced_last_pressed_keycode;
 } devInput;
 
+static int8_t g_analog_last[NUMPLAYERS][2][2] = {};
+
 static devInput input[NUMDEV] = {};
 static devInput player_pad[NUMPLAYERS] = {};
 static devInput player_pdsp[NUMPLAYERS] = {};
@@ -2313,6 +2315,9 @@ static void joy_analog(int dev, int axis, int offset, int stick = 0)
 			stick_swap(num, stick, &num, &stick);
 		}
 
+		g_analog_last[num][stick][0] = (int8_t)x;
+		g_analog_last[num][stick][1] = (int8_t)y;
+
 		if (stick)
 		{
 			user_io_r_analog_joystick(num, (char)x, (char)y);
@@ -2322,6 +2327,15 @@ static void joy_analog(int dev, int axis, int offset, int stick = 0)
 			user_io_l_analog_joystick(num, (char)x, (char)y);
 		}
 	}
+}
+
+int input_get_analog_stick(int player, int stick, int8_t *x, int8_t *y)
+{
+	if (player < 0 || player >= NUMPLAYERS) return 0;
+	if (stick < 0 || stick > 1) return 0;
+	if (x) *x = g_analog_last[player][stick][0];
+	if (y) *y = g_analog_last[player][stick][1];
+	return 1;
 }
 
 static char* get_led_path(int dev, int add_id = 1)
