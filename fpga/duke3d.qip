@@ -1,9 +1,9 @@
-# DN3D.qip — canonical working-family source set under fpga/
-# The base MiSTer framework is still sourced from ../sys/ via DN3D.qsf.
+# duke3d.qip — canonical working-family source set under fpga/
+# The base MiSTer framework is still sourced from ../sys/ via duke3d.qsf.
 
 set_global_assignment -name QIP_FILE [file join $::quartus(qip_path) .. sys sys.qip]
 
-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) .. rtl DN3D.sv]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) .. rtl duke3d.sv]
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) .. rtl native_video_top.sv]
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) .. rtl hsize.sv]
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) .. rtl native_video_timing.sv]

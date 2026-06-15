@@ -1,9 +1,9 @@
 `timescale 1 ps / 1 ps
 /*
- * pll_video.v — PLL de vídeo 50 MHz → 27 MHz para MiSTer_DN3D
+ * pll_video.v — PLL de vídeo 50 MHz → 27 MHz para Mister_duke3d
  *
  * Entrada:   refclk   = 50.000 MHz  (oscilador de placa DE10-Nano)
- * Salida:    outclk_0 = 27.000 MHz  → CLK_VIDEO en DN3D.sv
+ * Salida:    outclk_0 = 27.000 MHz  → CLK_VIDEO en duke3d.sv
  * locked:    indicador de PLL estabilizado (activo-alto)
  *
  * Parámetros integer-N calculados por Quartus a partir del string de

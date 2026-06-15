@@ -1,5 +1,5 @@
 /*
- * snd_alsa.c — backend de audio ALSA para MiSTer_DN3D
+ * snd_alsa.c — backend de audio ALSA para Mister_duke3d
  *
  * Implementa la interfaz de audio de TyrDN3D/WinDN3D usando ALSA (libasound).
  * DN3D mezcla PCM por software y llama a estas funciones para transferir

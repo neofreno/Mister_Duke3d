@@ -1,5 +1,5 @@
 /*
- * input_sdl.c — backend de input SDL/Linux para MiSTer_DN3D
+ * input_sdl.c — backend de input SDL/Linux para Mister_duke3d
  *
  * Fase 1: input mediante SDL2 (teclado, ratón, gamepad USB).
  * Fase 2 (futura): migrar a MiSTer SHM / evdev nativo.

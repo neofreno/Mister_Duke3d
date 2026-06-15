@@ -1,4 +1,4 @@
-# Aviso de licencia — MiSTer_DN3D
+# Aviso de licencia — Mister_duke3d
 
 El código fuente de este proyecto (wrapper, video backend MiSTer, RTL FPGA y scripts)
 se distribuye bajo la **GNU General Public License versión 2** (GPL-2.0), de acuerdo con
@@ -10,7 +10,7 @@ la licencia del código fuente original de DN3D publicado por id Software.
 
 Copyright (C) 1989, 1991 Free Software Foundation, Inc.
 Copyright (C) 1996 id Software (código de DN3D)
-Copyright (C) 2026 MiSTer_DN3D contributors
+Copyright (C) 2026 Mister_duke3d contributors
 
 Everyone is permitted to copy and distribute verbatim copies of this license document,
 but changing it is not allowed.

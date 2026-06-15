@@ -1,10 +1,10 @@
 /*
- * test-video.c — herramienta de diagnóstico de framebuffer DDR3 para MiSTer_DN3D
+ * test-video.c — herramienta de diagnóstico de framebuffer DDR3 para Mister_duke3d
  *
  * Binario armhf independiente que hace mmap de la región DDR3 de video nativo
  * en 0x3A000000 y escribe un patrón de prueba RGB565 en los buffers 0/1,
  * alternando el control word a ~60 Hz. Sirve para validar el pipeline del
- * core FPGA ANTES de que exista el engine de DN3D.
+ * core FPGA ANTES de que exista el engine de DUKE3D.
  *
  * Disposición de memoria (coincide con rtl/native_video_reader.sv y
  * src/platform/mister/native_video_writer.h):
@@ -18,7 +18,7 @@
  *   (o mediante ./tools/build-armhf.sh test-video)
  *
  * Uso en MiSTer (el core FPGA debe estar ya cargado):
- *   /media/fat/games/DN3D/test-video [patrón]
+ *   /media/fat/games/DUKE3D/test-video [patrón]
  *       patrón: "bars" (por defecto), "checker", "solid-red",
  *               "solid-green", "solid-blue", "solid-white", "solid-black"
  *   SIGINT / Ctrl-C para parar.
@@ -204,3 +204,4 @@ int main(int argc, char *argv[])
     close(fd);
     return 0;
 }
+

@@ -1,5 +1,5 @@
 /*
- * native_video_writer.h — escritor de framebuffer DDR3 para MiSTer_DN3D
+ * native_video_writer.h — escritor de framebuffer DDR3 para Mister_duke3d
  *
  * Abre /dev/mem, mapea la región DDR3 reservada para el framebuffer y
  * proporciona doble buffer con conmutación sincronizada con vblank.

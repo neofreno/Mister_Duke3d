@@ -1,10 +1,10 @@
 /*
- * DN3D.sv — módulo emu del core MiSTer_DN3D
+ * duke3d.sv — módulo emu del core Mister_duke3d
  *
  * Interfaz estándar MiSTer (compatible con sys_top.v de Main_MiSTer).
- * clk_sys (100 MHz) proviene del framework vía HPS_BUS[36].
+ * clk_sys (100 MHz) proviene del framework vía HPS_BUS[43].
  * CLK_VIDEO (27 MHz) generado por pll_video a partir de CLK_50M.
- * CE_PIXEL = ÷4 → 6.4 MHz pixel rate efectivo.
+ * CE_PIXEL = ÷4 → 6.75 MHz pixel rate efectivo.
  *
  * El core usa native video (NATIVE_VID_ACTIVE = 1) → no pasa por
  * el scaler HDMI; sys_top usa vs_fix/hs_fix del propio emu.
@@ -120,7 +120,7 @@ module emu (
 // HPS_BUS[43] = clk_100m en sys_top, que es la salida .clock de
 // sysmem_lite (HPS h2f_user0_clk, 100 MHz, sincronizado con f2sdram).
 // HPS_BUS[36] era un bucle combinacional (hps_io escribe [36]=clk_sys
-// pero DN3D.sv leía [36] como fuente → wire sin driver → 0 Hz).
+// pero duke3d.sv leía [36] como fuente → wire sin driver → 0 Hz).
 // =========================================================================
 wire clk_sys = HPS_BUS[43];
 
@@ -178,11 +178,11 @@ wire  [1:0] buttons;
 wire [127:0] status;
 
 localparam CONF_STR = {
-    "MiSTer_DN3D;",
+    "duke3d;",
     "O[10],Music,On,Off;",
     "O[12:11],FPS Overlay,Off,Simple,Detailed;",
     "O[14:13],Scanlines,Off,25%,50%,75%;",
-    "O[38:37],Scale,Normal,V-Integer,Narrower HV-Integer,Wider HV-Integer;",
+    "O[38:37],Scale,V-Integer,Normal,Narrower HV-Integer,Wider HV-Integer;",
     "O[42:39],H Size,0,+1,+2,+3,+4,-4,-3,-2,-1;",
     "O[50:47],V Size,0,+1,+2,+3,+4,-4,-3,-2,-1;",
     "O[29:25],H Position,0,+1,+2,+3,+4,+5,+6,+7,+8,-8,-7,-6,-5,-4,-3,-2,-1;",

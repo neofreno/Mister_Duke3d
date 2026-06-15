@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# package-release.sh — empaqueta el release de MiSTer_DN3D
+# package-release.sh — empaqueta el release de Mister_duke3d
 #
 # Genera un ZIP con la estructura de instalación correcta para MiSTer.
 # NO incluye PAK0.PAK ni ningún dato de juego comercial.
 #
 # Estructura del ZIP resultante:
-#   MiSTer_DN3D                   <- wrapper HPS (raíz de /media/fat/)
-#   _Other/DN3D.rbf               <- core FPGA
-#   games/DN3D/bin/DN3D-mister   <- engine ARM
-#   games/DN3D/lib/*              <- runtime ARM privado (glibc/libgcc)
-#   games/DN3D/README_INSTALL.txt <- instrucciones de instalación
+#   Mister_duke3d                   <- wrapper HPS (raíz de /media/fat/)
+#   _Other/DUKE3D.rbf               <- core FPGA
+#   games/DUKE3D/bin/duke3d-mister   <- engine ARM
+#   games/DUKE3D/lib/*              <- runtime ARM privado (glibc/libgcc)
+#   games/DUKE3D/README_INSTALL.txt <- instrucciones de instalación
 #
 # Uso:
 #   ./tools/package-release.sh [VERSION]
@@ -25,11 +25,11 @@ BUILD_DIR="${ROOT_DIR}/build/armhf"
 WRAPPER_BUILD_DIR="${ROOT_DIR}/build/mister-wrapper-hps"
 DIST_DIR="${ROOT_DIR}/dist"
 VERSION="${1:-$(date +%Y%m%d)}"
-RELEASE_NAME="MiSTer_DN3D_${VERSION}"
+RELEASE_NAME="Mister_duke3d_${VERSION}"
 STAGE_DIR="/tmp/${RELEASE_NAME}"
 OUTPUT_ZIP="${DIST_DIR}/${RELEASE_NAME}.zip"
-RUNTIME_INTERPRETER="/media/fat/games/DN3D/lib/ld-linux-armhf.so.3"
-RUNTIME_RPATH="/media/fat/games/DN3D/lib:/lib:/usr/lib"
+RUNTIME_INTERPRETER="/media/fat/games/DUKE3D/lib/ld-linux-armhf.so.3"
+RUNTIME_RPATH="/media/fat/games/DUKE3D/lib:/lib:/usr/lib"
 
 echo "[package] Versión: ${VERSION}"
 
@@ -73,8 +73,8 @@ ensure_runtime_binary() {
 }
 
 select_wrapper_artifact() {
-    local full_wrapper="${WRAPPER_BUILD_DIR}/MiSTer_DN3D"
-    local lite_wrapper="${BUILD_DIR}/MiSTer_DN3D"
+    local full_wrapper="${WRAPPER_BUILD_DIR}/Mister_duke3d"
+    local lite_wrapper="${BUILD_DIR}/Mister_duke3d"
 
     if [ -f "${full_wrapper}" ]; then
         printf '%s\n' "${full_wrapper}"
@@ -91,14 +91,14 @@ select_wrapper_artifact() {
 
 WRAPPER_SRC="$(select_wrapper_artifact || true)"
 if [ -z "${WRAPPER_SRC}" ]; then
-    echo "[package] ERROR: no se encuentra ningún wrapper MiSTer_DN3D"
+    echo "[package] ERROR: no se encuentra ningún wrapper Mister_duke3d"
     echo "  Se buscó en ${WRAPPER_BUILD_DIR} y ${BUILD_DIR}"
     exit 1
 fi
 
-check_artifact "${BUILD_DIR}/DN3D-mister"
+check_artifact "${BUILD_DIR}/duke3d-mister"
 
-RBF_SRC="${DIST_DIR}/_Other/DN3D.rbf"
+RBF_SRC="${DIST_DIR}/_Other/DUKE3D.rbf"
 if [ ! -f "${RBF_SRC}" ]; then
     echo "[package] AVISO: ${RBF_SRC} no existe."
     echo "  El release se creará sin el RBF. Compila el proyecto Quartus primero."
@@ -112,51 +112,51 @@ fi
 # --------------------------------------------------------------------------
 rm -rf "${STAGE_DIR}"
 mkdir -p "${STAGE_DIR}/_Other"
-mkdir -p "${STAGE_DIR}/games/DN3D/bin"
-mkdir -p "${STAGE_DIR}/games/DN3D/lib"
-mkdir -p "${STAGE_DIR}/games/DN3D/id1"   # vacío, el usuario pone sus PAKs
+mkdir -p "${STAGE_DIR}/games/DUKE3D/bin"
+mkdir -p "${STAGE_DIR}/games/DUKE3D/lib"
+mkdir -p "${STAGE_DIR}/games/DUKE3D/id1"   # vacío, el usuario pone sus PAKs
 
 # Wrapper HPS (va en la raíz de /media/fat/)
-cp "${WRAPPER_SRC}" "${STAGE_DIR}/MiSTer_DN3D"
-ensure_runtime_binary "${STAGE_DIR}/MiSTer_DN3D" "MiSTer_DN3D"
+cp "${WRAPPER_SRC}" "${STAGE_DIR}/Mister_duke3d"
+ensure_runtime_binary "${STAGE_DIR}/Mister_duke3d" "Mister_duke3d"
 
 # Engine ARM
-cp "${BUILD_DIR}/DN3D-mister" "${STAGE_DIR}/games/DN3D/bin/DN3D-mister"
-ensure_runtime_binary "${STAGE_DIR}/games/DN3D/bin/DN3D-mister" "DN3D-mister"
+cp "${BUILD_DIR}/duke3d-mister" "${STAGE_DIR}/games/DUKE3D/bin/duke3d-mister"
+ensure_runtime_binary "${STAGE_DIR}/games/DUKE3D/bin/duke3d-mister" "duke3d-mister"
 
 # Runtime ARM privado (si existe)
 if [ -d "${BUILD_DIR}/lib" ] && [ -n "$(find "${BUILD_DIR}/lib" -maxdepth 1 -type f 2>/dev/null)" ]; then
-    cp -a "${BUILD_DIR}/lib/." "${STAGE_DIR}/games/DN3D/lib/"
+    cp -a "${BUILD_DIR}/lib/." "${STAGE_DIR}/games/DUKE3D/lib/"
 fi
 
 # Core FPGA (si existe)
 if [ "${RBF_PRESENT}" -eq 1 ]; then
-    cp "${RBF_SRC}" "${STAGE_DIR}/_Other/DN3D.rbf"
+    cp "${RBF_SRC}" "${STAGE_DIR}/_Other/DUKE3D.rbf"
 fi
 
 # Instrucciones de instalación
-cat > "${STAGE_DIR}/games/DN3D/README_INSTALL.txt" << 'EOF'
-=== MiSTer_DN3D — Instrucciones de instalación ===
+cat > "${STAGE_DIR}/games/DUKE3D/README_INSTALL.txt" << 'EOF'
+=== Mister_duke3d — Instrucciones de instalación ===
 
 1. Copia el contenido de este ZIP a /media/fat/ en tu MiSTer
    (sobreescribiendo la estructura de carpetas):
 
-     MiSTer_DN3D            -> /media/fat/MiSTer_DN3D
+     Mister_duke3d            -> /media/fat/Mister_duke3d
      _Other/                 -> /media/fat/_Other/
-     games/DN3D/            -> /media/fat/games/DN3D/
+     games/DUKE3D/            -> /media/fat/games/DUKE3D/
 
-    El release incluye un runtime ARM privado en games/DN3D/lib para evitar
+    El release incluye un runtime ARM privado en games/DUKE3D/lib para evitar
     dependencias con la glibc del sistema MiSTer.
 
 2. Copia tu PAK0.PAK (y opcionalmente PAK1.PAK) a:
-     /media/fat/games/DN3D/id1/PAK0.PAK
+     /media/fat/games/DUKE3D/id1/PAK0.PAK
 
    IMPORTANTE: PAK0.PAK NO está incluido en este release.
    Es propiedad de id Software / Bethesda.
    Puedes obtener la versión shareware desde GOG, Steam u otras fuentes.
 
 3. En el menú OSD de MiSTer, navega a _Other y selecciona
-    DN3D.rbf. El wrapper MiSTer_DN3D se lanzará automáticamente.
+    DUKE3D.rbf. El wrapper Mister_duke3d se lanzará automáticamente.
 
 4. Controles:
    - Teclado y ratón USB recomendados (Fase 1).
@@ -175,3 +175,4 @@ rm -rf "${STAGE_DIR}"
 
 echo "[package] Release creado: ${OUTPUT_ZIP}"
 ls -lh "${OUTPUT_ZIP}"
+

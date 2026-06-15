@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $rootDir = Split-Path -Parent $scriptDir
 $tempRoot = 'C:\Temp'
-$tempBuildName = 'DN3D_build_user'
+$tempBuildName = 'DUKE3D_build_user'
 $tempBuildDir = Join-Path $tempRoot $tempBuildName
 
 $buildEverything = -not ($core -or $wrapper -or $game)
@@ -76,7 +76,7 @@ function Copy-RequiredCoreSources {
 function Copy-CoreArtifactsBack {
     $tempQuartusDir = Join-Path $tempBuildDir 'build\quartus-root'
     $workspaceQuartusDir = Join-Path $rootDir 'build\quartus-root'
-    $tempRbf = Join-Path $tempBuildDir 'dist\_Other\DN3D.rbf'
+    $tempRbf = Join-Path $tempBuildDir 'dist\_Other\DUKE3D.rbf'
     $workspaceRbfDir = Join-Path $rootDir 'dist\_Other'
 
     if (-not (Test-Path $tempRbf)) {
@@ -87,7 +87,7 @@ function Copy-CoreArtifactsBack {
     New-Item -ItemType Directory -Path $workspaceRbfDir -Force | Out-Null
 
     Get-ChildItem -Path $tempQuartusDir -File | Copy-Item -Destination $workspaceQuartusDir -Force
-    Copy-Item -Path $tempRbf -Destination (Join-Path $workspaceRbfDir 'DN3D.rbf') -Force
+    Copy-Item -Path $tempRbf -Destination (Join-Path $workspaceRbfDir 'DUKE3D.rbf') -Force
 }
 
 function Invoke-CoreBuild {
@@ -97,13 +97,13 @@ function Invoke-CoreBuild {
     Copy-RequiredCoreSources
 
     $tempFpgaDir = Join-Path $tempBuildDir 'fpga'
-    $tempSof = Join-Path $tempBuildDir 'build\quartus-root\DN3D.sof'
-    $tempRbf = Join-Path $tempBuildDir 'dist\_Other\DN3D.rbf'
+    $tempSof = Join-Path $tempBuildDir 'build\quartus-root\DUKE3D.sof'
+    $tempRbf = Join-Path $tempBuildDir 'dist\_Other\DUKE3D.rbf'
 
     Write-Host "[core] Compilando en $tempFpgaDir"
     Push-Location $tempFpgaDir
     try {
-        & $quartusShExe '--flow' 'compile' 'DN3D'
+        & $quartusShExe '--flow' 'compile' 'DUKE3D'
         if ($LASTEXITCODE -ne 0) {
             throw 'Quartus compile falló.'
         }
@@ -122,7 +122,7 @@ function Invoke-CoreBuild {
     }
 
     Copy-CoreArtifactsBack
-    Write-Host "[core] OK: $(Join-Path $rootDir 'dist\_Other\DN3D.rbf')"
+    Write-Host "[core] OK: $(Join-Path $rootDir 'dist\_Other\DUKE3D.rbf')"
 }
 
 $bashExe = Get-RequiredCommand -Names @('bash.exe', 'bash') -Label 'bash'

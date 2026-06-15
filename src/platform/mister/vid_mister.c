@@ -1,5 +1,5 @@
 /*
- * vid_mister.c — TyrDN3D VID backend for MiSTer_DN3D
+ * vid_mister.c — TyrDN3D VID backend for Mister_duke3d
  *
  * Implements the full VID_* interface required by TyrDN3D's software
  * renderer.  8-bit palette-indexed frames (320×240) are expanded to RGB565

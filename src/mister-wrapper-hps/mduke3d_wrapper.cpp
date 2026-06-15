@@ -1,5 +1,5 @@
 /*
- * mDN3D_wrapper.cpp — MiSTer_DN3D HPS wrapper (v2)
+ * mduke3d_wrapper.cpp — Mister_duke3d HPS wrapper (v2)
  *
  * Derivado conceptualmente de sonicmania_wrapper.cpp (kimchiman52/sonic-mania-mister).
  *
@@ -8,7 +8,7 @@
  *   2.  Loop OSD no-bloqueante: waitpid(WNOHANG) + 1 ms sleep durante el juego.
  *   3.  Validación del core FPGA: comprueba el RBF via sysfs; asume ya cargado por OSD.
  *   4.  Escalado de reloj ARM: sysfs cpufreq → max al arrancar, restaura al salir.
- *   5.  SHM joystick bridge: crea /dev/shm/DN3D-mister-joy; polling evdev en el loop.
+ *   5.  SHM joystick bridge: crea /dev/shm/duke3d-mister-joy; polling evdev en el loop.
  *   6.  Variables de entorno DN3D_*: env vars completas para el engine.
  *   7.  Loop de reinicio (restart loop): soporte SIGUSR1 para reiniciar el engine.
  *   8.  Manejo de señales mejorado: forward al hijo + SIGUSR1 restart.
@@ -19,7 +19,7 @@
  * con el patrón descrito en sonic_mania_ref/vendor/Main_MiSTer.UPSTREAM.md.
  *
  * Convención de invocación (igual que MiSTer_SonicMania):
- *   MiSTer_DN3D [<DN3D.rbf>]
+ *   Mister_duke3d [<DN3D.rbf>]
  *   argv[1] = ruta al RBF (opcional; fallback a kRBFPathDefault).
  *
  * Licencia: GPL-2.0
@@ -46,7 +46,7 @@
 #include <stdarg.h>
 #include <linux/input.h>
 
-#ifdef MISTER_DN3D_FULL_WRAPPER
+#ifdef MISTER_DUKE3D_FULL_WRAPPER
 #include "fpga_io.h"
 #include "frame_timer.h"
 #include "input.h"
@@ -65,16 +65,16 @@ extern char **environ;  /* declarado en <unistd.h>; explícito para execve */
 /* -----------------------------------------------------------------------
  * Rutas de instalación en MiSTer
  * --------------------------------------------------------------------- */
-static const char *kGamesDir       = "/media/fat/games/DN3D";
-static const char *kGamesPathArg   = "-j/media/fat/games/DN3D";
-static const char *kGroupFilePath  = "/media/fat/games/DN3D/duke3d.grp";
-static const char *kEnginePath     = "/media/fat/games/DN3D/bin/DN3D-mister";
-static const char *kCfgPath        = "/media/fat/games/DN3D/duke3d.cfg";
-static const char *kRBFPathDefault = "/media/fat/_Other/DN3D.rbf";
-static const char *kLogDir         = "/media/fat/games/DN3D/logs";
-static const char *kWrapperLogPath = "/media/fat/games/DN3D/logs/osd-wrapper.log";
-static const char *kLastRunPath    = "/media/fat/games/DN3D/logs/last-run.log";
-static const char *kJoyShmPath     = "/dev/shm/DN3D-mister-joy";
+static const char *kGamesDir       = "/media/fat/games/DUKE3D";
+static const char *kGamesPathArg   = "-j/media/fat/games/DUKE3D";
+static const char *kGroupFilePath  = "/media/fat/games/DUKE3D/duke3d.grp";
+static const char *kEnginePath     = "/media/fat/games/DUKE3D/bin/duke3d-mister";
+static const char *kCfgPath        = "/media/fat/games/DUKE3D/duke3d.cfg";
+static const char *kRBFPathDefault = "/media/fat/_Other/DUKE3D.rbf";
+static const char *kLogDir         = "/media/fat/games/DUKE3D/logs";
+static const char *kWrapperLogPath = "/media/fat/games/DUKE3D/logs/osd-wrapper.log";
+static const char *kLastRunPath    = "/media/fat/games/DUKE3D/logs/last-run.log";
+static const char *kJoyShmPath     = "/dev/shm/duke3d-mister-joy";
 static const useconds_t kCoreSettleDelayUsec = 2 * 1000 * 1000;
 
 /* -----------------------------------------------------------------------
@@ -129,7 +129,7 @@ static volatile sig_atomic_t  g_exit_signal  = 0;
 static DN3DJoyShm           *g_joy_shm      = nullptr;
 static char                   g_cpu_max_orig[32] = {};
 
-#ifdef MISTER_DN3D_FULL_WRAPPER
+#ifdef MISTER_DUKE3D_FULL_WRAPPER
 static bool                   g_full_ui_ready = false;
 static uint32_t               g_restart_status_prev = 0;
 
@@ -288,7 +288,7 @@ static void joy_shm_destroy(void)
     unlink(kJoyShmPath);
 }
 
-#ifdef MISTER_DN3D_FULL_WRAPPER
+#ifdef MISTER_DUKE3D_FULL_WRAPPER
 static void full_wrapper_prepare_transition(void)
 {
     pid_t child = (pid_t)g_child_pid;
@@ -316,7 +316,7 @@ static bool full_wrapper_runtime_init(const char *rbf_path)
 
     offload_start();
     user_io_init(rbf_path, nullptr);
-    user_io_name_override("MiSTer_DN3D", 0);
+    user_io_name_override("duke3d", 0);
     user_io_read_core_name();
     OsdCoreNameSet(user_io_get_core_name());
 
@@ -556,7 +556,7 @@ static void joy_poll(void)
     }
 }
 
-#ifdef MISTER_DN3D_FULL_WRAPPER
+#ifdef MISTER_DUKE3D_FULL_WRAPPER
 static void joy_poll_from_full_wrapper(void)
 {
     if (!g_joy_shm) return;
@@ -878,7 +878,7 @@ static void load_fpga_core(const char *rbf_path)
 /* -----------------------------------------------------------------------
  * Variables de entorno del proceso hijo (DN3D_*)
  *
- * NOTA FASE 2: cuando DN3D.sv defina bits CONF_STR, aquí se leerán via
+ * NOTA FASE 2: cuando duke3d.sv defina bits CONF_STR, aquí se leerán via
  * user_io_status_get("[N]") para pasar DN3D_SKILL, DN3D_MUSIC, etc.
  * --------------------------------------------------------------------- */
 static void build_child_env(const char *rbf_path)
@@ -893,7 +893,7 @@ static void build_child_env(const char *rbf_path)
     setenv("SDL_AUDIODRIVER",    "alsa",    1);
     setenv("ALSA_CARD",          "default", 1);
     setenv("AUDIODEV",           "default", 1);
-#ifdef MISTER_DN3D_FULL_WRAPPER
+#ifdef MISTER_DUKE3D_FULL_WRAPPER
     const uint32_t fps_overlay = g_full_ui_ready ? user_io_status_get("[12:11]") : 0;
     setenv("DN3D_FPS_OVERLAY",
            fps_overlay == 1 ? "1" :
@@ -951,7 +951,7 @@ static int wait_for_child_nonblocking(pid_t child)
                     g_joy_fds[p] = joy_try_open(g_joy_devpaths[p]);
             }
         }
-    #ifdef MISTER_DN3D_FULL_WRAPPER
+    #ifdef MISTER_DUKE3D_FULL_WRAPPER
         full_wrapper_service_ui();
         joy_poll();
         joy_poll_from_full_wrapper();
@@ -1001,7 +1001,7 @@ static int launch_engine_once(const char *rbf_path)
         /* ---- proceso hijo (engine DN3D) ---- */
         close(err_pipe[0]);
 
-        // Never leave DN3D-mister orphaned if wrapper exits on transition/reboot.
+        // Never leave duke3d-mister orphaned if wrapper exits on transition/reboot.
         prctl(PR_SET_PDEATHSIG, SIGKILL);
 
         /* Fijar engine a CPU 0 (wrapper está en CPU 1) */
@@ -1016,7 +1016,7 @@ static int launch_engine_once(const char *rbf_path)
         dup2(last_run_fd, STDERR_FILENO);
         if (last_run_fd > STDERR_FILENO) close(last_run_fd);
 
-        prctl(PR_SET_NAME, "DN3D-mister", 0, 0, 0);
+        prctl(PR_SET_NAME, "duke3d-mister", 0, 0, 0);
 
         const char *child_argv[5] = { kEnginePath, kGamesPathArg, nullptr, nullptr, nullptr };
         if (music_disabled)
@@ -1056,22 +1056,22 @@ static int launch_engine_once(const char *rbf_path)
  *
  * Patrón for(;;) de sonicmania_wrapper_run().
  * --------------------------------------------------------------------- */
-#ifdef MISTER_DN3D_FULL_WRAPPER
-int mDN3D_wrapper_run(int argc, char *argv[])
+#ifdef MISTER_DUKE3D_FULL_WRAPPER
+int mduke3d_wrapper_run(int argc, char *argv[])
 #else
-static int mDN3D_wrapper_run(int argc, char *argv[])
+static int mduke3d_wrapper_run(int argc, char *argv[])
 #endif
 {
     const char *rbf_path = (argc > 1 && argv[1] && argv[1][0])
                            ? argv[1] : kRBFPathDefault;
 
     log_open();
-    LOG_INFO("==== MiSTer_DN3D wrapper launch (v2) ====");
+    LOG_INFO("==== Mister_duke3d wrapper launch (v2) ====");
     LOG_INFO("pid=%d ppid=%d rbf=%s", getpid(), getppid(), rbf_path);
 
     install_signal_handlers();
 
-#ifdef MISTER_DN3D_FULL_WRAPPER
+#ifdef MISTER_DUKE3D_FULL_WRAPPER
     if (!full_wrapper_runtime_init(rbf_path)) {
         if (g_log && g_log != stderr) fclose(g_log);
         return EXIT_FAILURE;
@@ -1080,7 +1080,7 @@ static int mDN3D_wrapper_run(int argc, char *argv[])
 
     if (!validate_environment(rbf_path)) {
         LOG_ERROR("Validación fallida — abortando.");
-#ifdef MISTER_DN3D_FULL_WRAPPER
+#ifdef MISTER_DUKE3D_FULL_WRAPPER
         full_wrapper_runtime_shutdown();
 #endif
         if (g_log && g_log != stderr) fclose(g_log);
@@ -1107,7 +1107,7 @@ static int mDN3D_wrapper_run(int argc, char *argv[])
     arm_clock_scale_up();
     joy_shm_create();
     joy_scan_devices();
-#ifdef MISTER_DN3D_FULL_WRAPPER
+#ifdef MISTER_DUKE3D_FULL_WRAPPER
     LOG_INFO("joy: analog=Main_MiSTer, botones=Main_MiSTer+evdev");
 #else
     LOG_INFO("joy: fuente=evdev");
@@ -1147,7 +1147,7 @@ static int mDN3D_wrapper_run(int argc, char *argv[])
         if (g_joy_fds[p] >= 0) { close(g_joy_fds[p]); g_joy_fds[p] = -1; }
     }
 
-#ifdef MISTER_DN3D_FULL_WRAPPER
+#ifdef MISTER_DUKE3D_FULL_WRAPPER
     full_wrapper_runtime_shutdown();
 #endif
 
@@ -1155,13 +1155,13 @@ static int mDN3D_wrapper_run(int argc, char *argv[])
     return last_exit;
 }
 
-#ifndef MISTER_DN3D_FULL_WRAPPER
+#ifndef MISTER_DUKE3D_FULL_WRAPPER
 /* -----------------------------------------------------------------------
  * Punto de entrada
  *
  * Patrón sonicmania_main.cpp:
  *   1. CPU affinity: wrapper fijado a CPU 1.
- *   2. Delega a mDN3D_wrapper_run().
+ *   2. Delega a mduke3d_wrapper_run().
  * --------------------------------------------------------------------- */
 int main(int argc, char *argv[])
 {
@@ -1171,9 +1171,9 @@ int main(int argc, char *argv[])
     CPU_SET(1, &set);
     sched_setaffinity(0, sizeof(set), &set);
 
-    prctl(PR_SET_NAME, "MiSTer_DN3D", 0, 0, 0);
+    prctl(PR_SET_NAME, "Mister_duke3d", 0, 0, 0);
 
-    return mDN3D_wrapper_run(argc, argv);
+    return mduke3d_wrapper_run(argc, argv);
 }
 #endif
 

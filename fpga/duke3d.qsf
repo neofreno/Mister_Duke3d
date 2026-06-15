@@ -9,7 +9,7 @@ source ../sys/sys.tcl
 source ../sys/sys_analog.tcl
 
 # Core QIP
-set_global_assignment -name QIP_FILE DN3D.qip
+set_global_assignment -name QIP_FILE duke3d.qip
 
 # Global synthesis settings
 set_global_assignment -name VERILOG_INPUT_VERSION SYSTEMVERILOG_2005

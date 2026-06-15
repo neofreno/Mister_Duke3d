@@ -639,7 +639,7 @@ void app_restart(const char *path, const char *xml, const char *exe)
 	const char *appname = exe ? exe : getappname();
 	const char *base = strrchr(appname, '/');
 	base = base ? (base + 1) : appname;
-	if (!strcasecmp(base, "MiSTer_DN3D"))
+	if (!strcasecmp(base, "Mister_duke3d") || !strcasecmp(base, "duke3d"))
 	{
 		appname = "/media/fat/MiSTer";
 	}

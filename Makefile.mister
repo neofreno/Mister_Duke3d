@@ -1,4 +1,4 @@
-# Makefile.mister — build conveniente para MiSTer_DN3D
+# Makefile.mister — build conveniente para Mister_duke3d
 #
 # Llama a build-armhf.sh bajo el capó. Requiere el toolchain armhf
 # instalado (ver tools/build-armhf.sh setup).
@@ -6,7 +6,7 @@
 # Targets:
 #   make -f Makefile.mister              → construye todo (wrapper + engine)
 #   make -f Makefile.mister wrapper      → solo el wrapper HPS
-#   make -f Makefile.mister engine       → solo DN3D-mister
+#   make -f Makefile.mister engine       → solo duke3d-mister
 #   make -f Makefile.mister package      → genera el ZIP de release
 #   make -f Makefile.mister deploy IP=<ip> → despliega a MiSTer
 #   make -f Makefile.mister clean        → borra build/
@@ -28,7 +28,7 @@ wrapper: submodule
 	bash $(TOOLS)/build-armhf.sh wrapper
 
 engine: submodule
-	@echo "[make] Compilando engine DN3D-mister..."
+	@echo "[make] Compilando engine duke3d-mister..."
 	bash $(TOOLS)/build-armhf.sh engine
 
 package: all
@@ -48,14 +48,14 @@ clean:
 
 help:
 	@echo ""
-	@echo "  MiSTer_DN3D — Makefile.mister"
+	@echo "  Mister_duke3d — Makefile.mister"
 	@echo ""
 	@echo "  make -f Makefile.mister [target]"
 	@echo ""
 	@echo "  Targets:"
 	@echo "    all        Compilar wrapper + engine (por defecto)"
-	@echo "    wrapper    Solo el wrapper HPS (MiSTer_DN3D)"
-	@echo "    engine     Solo el engine ARM (DN3D-mister)"
+	@echo "    wrapper    Solo el wrapper HPS (Mister_duke3d)"
+	@echo "    engine     Solo el engine ARM (duke3d-mister)"
 	@echo "    package    Generar ZIP de release en dist/"
 	@echo "    deploy     Desplegar a MiSTer  (requiere IP=<ip>)"
 	@echo "    clean      Borrar build/"

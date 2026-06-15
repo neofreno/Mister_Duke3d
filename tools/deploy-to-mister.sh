@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy-to-mister.sh — despliega MiSTer_DN3D a la placa por SSH/rsync
+# deploy-to-mister.sh — despliega Mister_duke3d a la placa por SSH/rsync
 #
 # Uso:
 #   ./tools/deploy-to-mister.sh <IP_MISTER> [usuario] [clave_ssh]
@@ -9,9 +9,9 @@
 #   clave_ssh  — ruta a clave privada SSH (opcional)
 #
 # El script copia (con rsync, sin --delete para preservar datos del usuario):
-#   - El wrapper MiSTer_DN3D a /media/fat/
-#   - El engine DN3D-mister a /media/fat/games/DN3D/bin/
-#   - El contenido de dist/game a /media/fat/games/DN3D/ (solo faltantes)
+#   - El wrapper Mister_duke3d a /media/fat/
+#   - El engine duke3d-mister a /media/fat/games/DUKE3D/bin/
+#   - El contenido de dist/game a /media/fat/games/DUKE3D/ (solo faltantes)
 #   - El core FPGA (si existe) a /media/fat/_Other/
 #
 # NO borra ni sobreescribe PAK0.PAK, savegames, ni configs existentes.
@@ -26,8 +26,8 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BUILD_DIR="${ROOT_DIR}/build/armhf"
 WRAPPER_BUILD_DIR="${ROOT_DIR}/build/mister-wrapper-hps"
 DIST_DIR="${ROOT_DIR}/dist"
-RUNTIME_INTERPRETER="/media/fat/games/DN3D/lib/ld-linux-armhf.so.3"
-RUNTIME_RPATH="/media/fat/games/DN3D/lib:/lib:/usr/lib"
+RUNTIME_INTERPRETER="/media/fat/games/DUKE3D/lib/ld-linux-armhf.so.3"
+RUNTIME_RPATH="/media/fat/games/DUKE3D/lib:/lib:/usr/lib"
 
 DEPLOY_CORE="${MISTER_DEPLOY_CORE:-1}"
 DEPLOY_WRAPPER="${MISTER_DEPLOY_WRAPPER:-1}"
@@ -153,7 +153,7 @@ ensure_runtime_binary() {
 }
 
 select_rbf_artifact() {
-    local release_rbf="${DIST_DIR}/_Other/DN3D.rbf"
+    local release_rbf="${DIST_DIR}/_Other/DUKE3D.rbf"
 
     if [ -f "${release_rbf}" ]; then
         printf '%s\n' "${release_rbf}"
@@ -164,8 +164,8 @@ select_rbf_artifact() {
 }
 
 select_wrapper_artifact() {
-    local full_wrapper="${WRAPPER_BUILD_DIR}/MiSTer_DN3D"
-    local lite_wrapper="${BUILD_DIR}/MiSTer_DN3D"
+    local full_wrapper="${WRAPPER_BUILD_DIR}/Mister_duke3d"
+    local lite_wrapper="${BUILD_DIR}/Mister_duke3d"
 
     if [ -f "${full_wrapper}" ]; then
         printf '%s\n' "${full_wrapper}"
@@ -180,37 +180,50 @@ select_wrapper_artifact() {
     return 1
 }
 
-ensure_mister_ini_DN3D_section() {
+ensure_mister_ini_DUKE3D_section() {
     remote_exec '
 INI=/media/fat/MiSTer.ini
 if [ ! -f "$INI" ]; then
     touch "$INI"
 fi
 
-# [DN3D] — coincide con el RBF desplegado (CONF_STR="DN3D;;")
-if grep -q "^\[DN3D\]$" "$INI"; then
-    echo "[deploy] MiSTer.ini: [DN3D] ya presente"
+# [duke3d] — nombre actual del core (CONF_STR="duke3d;")
+if grep -q "^\[duke3d\]$" "$INI"; then
+    echo "[deploy] MiSTer.ini: [duke3d] ya presente"
 else
     cat >> "$INI" <<"EOF"
 
-[DN3D]
-main=MiSTer_DN3D
+[duke3d]
+main=Mister_duke3d
 vga_scaler=0
 EOF
-    echo "[deploy] MiSTer.ini: añadida sección [DN3D]"
+    echo "[deploy] MiSTer.ini: añadida sección [duke3d]"
 fi
 
-# [MiSTer_DN3D] — coincide si el RBF se recompila con CONF_STR="MiSTer_DN3D;;"
-if grep -q "^\[MiSTer_DN3D\]$" "$INI"; then
-    echo "[deploy] MiSTer.ini: [MiSTer_DN3D] ya presente"
+# [DUKE3D] — coincide con el RBF desplegado (CONF_STR="DUKE3D;;")
+if grep -q "^\[DUKE3D\]$" "$INI"; then
+    echo "[deploy] MiSTer.ini: [DUKE3D] ya presente"
 else
     cat >> "$INI" <<"EOF"
 
-[MiSTer_DN3D]
-main=MiSTer_DN3D
+[DUKE3D]
+main=Mister_duke3d
 vga_scaler=0
 EOF
-    echo "[deploy] MiSTer.ini: añadida sección [MiSTer_DN3D]"
+    echo "[deploy] MiSTer.ini: añadida sección [DUKE3D]"
+fi
+
+# [Mister_duke3d] — coincide si el RBF se recompila con CONF_STR="Mister_duke3d;;"
+if grep -q "^\[Mister_duke3d\]$" "$INI"; then
+    echo "[deploy] MiSTer.ini: [Mister_duke3d] ya presente"
+else
+    cat >> "$INI" <<"EOF"
+
+[Mister_duke3d]
+main=Mister_duke3d
+vga_scaler=0
+EOF
+    echo "[deploy] MiSTer.ini: añadida sección [Mister_duke3d]"
 fi
 '
 }
@@ -233,7 +246,7 @@ echo "[deploy] Conexión OK."
 # Crear directorios en MiSTer
 # --------------------------------------------------------------------------
 echo "[deploy] Creando estructura de directorios..."
-remote_exec "mkdir -p /media/fat/_Other /media/fat/games/DN3D/bin /media/fat/games/DN3D/id1 /media/fat/games/DN3D/lib /media/fat/games/DN3D/logs"
+remote_exec "mkdir -p /media/fat/_Other /media/fat/games/DUKE3D/bin /media/fat/games/DUKE3D/id1 /media/fat/games/DUKE3D/lib /media/fat/games/DUKE3D/logs"
 
 # --------------------------------------------------------------------------
 # Copiar artefactos con rsync (sin --delete — protege PAK0.PAK y saves)
@@ -243,7 +256,7 @@ if [ "${DEPLOY_WRAPPER}" = "1" ]; then
         ensure_runtime_binary "${WRAPPER_SRC}" "$(basename "${WRAPPER_SRC}")"
         echo "[deploy] rsync: wrapper HPS ($(basename "${WRAPPER_SRC}")) desde ${WRAPPER_SRC}..."
         remote_rsync_file "${WRAPPER_SRC}" "/media/fat"
-        remote_exec "chmod +x /media/fat/MiSTer_DN3D"
+        remote_exec "chmod +x /media/fat/Mister_duke3d"
     else
         echo "[deploy] AVISO: wrapper HPS no encontrado — omitiendo."
     fi
@@ -252,22 +265,22 @@ else
 fi
 
 if [ "${DEPLOY_GAME}" = "1" ]; then
-    if [ -f "${BUILD_DIR}/DN3D-mister" ]; then
-        ensure_runtime_binary "${BUILD_DIR}/DN3D-mister" "DN3D-mister"
-        echo "[deploy] rsync: engine DN3D ARM..."
-        remote_rsync_file "${BUILD_DIR}/DN3D-mister" "/media/fat/games/DN3D/bin"
-        remote_exec "chmod +x /media/fat/games/DN3D/bin/DN3D-mister"
+    if [ -f "${BUILD_DIR}/duke3d-mister" ]; then
+        ensure_runtime_binary "${BUILD_DIR}/duke3d-mister" "duke3d-mister"
+        echo "[deploy] rsync: engine DUKE3D ARM..."
+        remote_rsync_file "${BUILD_DIR}/duke3d-mister" "/media/fat/games/DUKE3D/bin"
+        remote_exec "chmod +x /media/fat/games/DUKE3D/bin/duke3d-mister"
     else
-        echo "[deploy] AVISO: ${BUILD_DIR}/DN3D-mister no existe — omitiendo."
+        echo "[deploy] AVISO: ${BUILD_DIR}/duke3d-mister no existe — omitiendo."
     fi
 else
-    echo "[deploy] engine DN3D ARM desactivado por selección."
+    echo "[deploy] engine DUKE3D ARM desactivado por selección."
 fi
 
 if [ "${DEPLOY_GAME}" = "1" ]; then
     if [ -d "${DIST_DIR}/game" ] && [ -n "$(find "${DIST_DIR}/game" -mindepth 1 -print -quit 2>/dev/null)" ]; then
-        echo "[deploy] rsync: dist/game -> /media/fat/games/DN3D (solo faltantes)..."
-        remote_rsync_dir_if_missing "${DIST_DIR}/game" "/media/fat/games/DN3D"
+        echo "[deploy] rsync: dist/game -> /media/fat/games/DUKE3D (solo faltantes)..."
+        remote_rsync_dir_if_missing "${DIST_DIR}/game" "/media/fat/games/DUKE3D"
     else
         echo "[deploy] AVISO: ${DIST_DIR}/game está vacío o no existe — omitiendo."
     fi
@@ -278,8 +291,8 @@ fi
 if [ "${DEPLOY_GAME}" = "1" ]; then
     if [ -f "${BUILD_DIR}/test-video" ]; then
         echo "[deploy] rsync: test-video diagnóstico..."
-        remote_rsync_file "${BUILD_DIR}/test-video" "/media/fat/games/DN3D/bin"
-        remote_exec "chmod +x /media/fat/games/DN3D/bin/test-video"
+        remote_rsync_file "${BUILD_DIR}/test-video" "/media/fat/games/DUKE3D/bin"
+        remote_exec "chmod +x /media/fat/games/DUKE3D/bin/test-video"
     else
         echo "[deploy] AVISO: ${BUILD_DIR}/test-video no existe — omitiendo."
     fi
@@ -290,8 +303,8 @@ fi
 if [ "${DEPLOY_WRAPPER}" = "1" ] || [ "${DEPLOY_GAME}" = "1" ]; then
     if [ -f "${BUILD_DIR}/lib/ld-linux-armhf.so.3" ]; then
         echo "[deploy] rsync: runtime ARM privado..."
-        remote_rsync_dir "${BUILD_DIR}/lib" "/media/fat/games/DN3D/lib"
-        remote_exec "chmod 755 /media/fat/games/DN3D/lib/ld-linux-armhf.so.3; find /media/fat/games/DN3D/lib -maxdepth 1 -type f ! -name 'ld-linux-armhf.so.3' -exec chmod 644 {} +"
+        remote_rsync_dir "${BUILD_DIR}/lib" "/media/fat/games/DUKE3D/lib"
+        remote_exec "chmod 755 /media/fat/games/DUKE3D/lib/ld-linux-armhf.so.3; find /media/fat/games/DUKE3D/lib -maxdepth 1 -type f ! -name 'ld-linux-armhf.so.3' -exec chmod 644 {} +"
     else
         echo "[deploy] AVISO: ${BUILD_DIR}/lib no existe — omitiendo runtime privado."
     fi
@@ -311,25 +324,8 @@ else
 fi
 
 echo "[deploy] Asegurando contrato MiSTer.ini para autoarranque..."
-ensure_mister_ini_DN3D_section
+ensure_mister_ini_DUKE3D_section
 
-# --------------------------------------------------------------------------
-# Crear autoexec.cfg con gamma CRT por defecto (solo si no existe)
-# --------------------------------------------------------------------------
-remote_exec '
-AUTOEXEC=/media/fat/games/DN3D/id1/autoexec.cfg
-if [ ! -f "${AUTOEXEC}" ]; then
-    cat > "${AUTOEXEC}" <<EOF
-// MiSTer_DN3D — configuración por defecto
-// Gamma < 1.0 = más brillante (recomendado para CRT)
-// Edita a tu gusto: gamma 0.5 (muy brillante) ... 1.0 (original) ... 2.0 (oscuro)
-gamma 0.7
-EOF
-    echo "[deploy] autoexec.cfg creado con gamma 0.7"
-else
-    echo "[deploy] autoexec.cfg ya existe — no se sobreescribe"
-fi
-'
 
 # --------------------------------------------------------------------------
 # Sincronizar filesystem
@@ -337,5 +333,5 @@ fi
 remote_exec "sync"
 
 echo "[deploy] Despliegue completado en ${MISTER_IP}."
-echo "[deploy] En MiSTer: navega a _Other → DN3D"
-echo "[deploy] Para diagnosticar vídeo: ssh ${MISTER_USER}@${MISTER_IP} /media/fat/games/DN3D/bin/test-video bars"
+echo "[deploy] En MiSTer: navega a _Other → DUKE3D"
+echo "[deploy] Para diagnosticar vídeo: ssh ${MISTER_USER}@${MISTER_IP} /media/fat/games/DUKE3D/bin/test-video bars"

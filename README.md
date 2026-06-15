@@ -1,4 +1,4 @@
-# MiSTer_DN3D
+# Mister_duke3d
 
 Port de **Duke Nukem 3D** para MiSTer FPGA (DE10-Nano) usando el patrón ARM software renderer + FPGA
 scanout, inspirado en [sonic-mania-mister](https://github.com/kimchiman52/sonic-mania-mister).
@@ -13,11 +13,11 @@ scanout, inspirado en [sonic-mania-mister](https://github.com/kimchiman52/sonic-
 
 ```
 MiSTer OSD
-  -> main=MiSTer_DN3D  (MiSTer.ini)
-  -> MiSTer_DN3D wrapper
-  -> carga DN3D.rbf
+  -> main=Mister_duke3d  (MiSTer.ini)
+  -> Mister_duke3d wrapper
+  -> carga DUKE3D.rbf
     -> valida duke3d.grp
-       -> execve() DN3D-mister
+       -> execve() duke3d-mister
             -> render software 320x200 (8-bit palettized)
         -> showframe() (MISTER_PLATFORM): convierte paleta -> RGB565
         -> native_video_writer: escribe BUF0/BUF1 en DDR3 @0x3A000000
@@ -49,11 +49,11 @@ Base física: `0x3A000000`
 
 ```
 /media/fat/
-  MiSTer_DN3D          <- wrapper HPS (copiar aquí)
+  Mister_duke3d          <- wrapper HPS (copiar aquí)
   _Other/
-    DN3D.rbf           <- core FPGA
-  games/DN3D/
-    bin/DN3D-mister    <- engine ARM
+    DUKE3D.rbf           <- core FPGA
+  games/DUKE3D/
+    bin/duke3d-mister    <- engine ARM
     duke3d.grp          <- APORTADO POR EL USUARIO
     music/              <- opcional (alternativas .ogg/.mid)
 ```
@@ -63,25 +63,25 @@ Base física: `0x3A000000`
 Añade o ajusta estas líneas en `/media/fat/MiSTer.ini`:
 
 ```ini
-[DN3D]
-main=MiSTer_DN3D
+[DUKE3D]
+main=Mister_duke3d
 vga_scaler=0
 
-[MiSTer_DN3D]
-main=MiSTer_DN3D
+[Mister_duke3d]
+main=Mister_duke3d
 ; REQUERIDO: desactiva el escalador de vídeo; el core genera timing nativo.
 ; Con vga_scaler=1 la imagen aparece en negro o corrupta.
 vga_scaler=0
 ```
 
-Mantén ambas secciones. Hay bitstreams antiguos que anuncian `DN3D` como
-nombre de core y otros más nuevos que anuncian `MiSTer_DN3D`; si falta una de
+Mantén ambas secciones. Hay bitstreams antiguos que anuncian `DUKE3D` como
+nombre de core y otros más nuevos que anuncian `Mister_duke3d`; si falta una de
 las dos, MiSTer puede cargar el RBF pero no ejecutar el wrapper.
 
 El firmware de MiSTer invoca el wrapper pasando la ruta del RBF como `argv[1]`:
 
 ```
-/media/fat/MiSTer_DN3D /media/fat/_Other/DN3D.rbf
+/media/fat/Mister_duke3d /media/fat/_Other/DUKE3D.rbf
 ```
 
 La unica ubicacion valida del codigo fuente del wrapper es
@@ -113,9 +113,9 @@ pwsh -File .\tools\user-deploy.ps1 -wrapper
 pwsh -File .\tools\user-deploy.ps1 -game
 ```
 
-`user-build.ps1` compila el core en `C:\Temp\DN3D_build_user` para evitar
+`user-build.ps1` compila el core en `C:\Temp\DUKE3D_build_user` para evitar
 los problemas de Quartus dentro del workspace sincronizado, y luego copia el
-`DN3D.rbf` generado a `dist/_Other/DN3D.rbf`.
+`DUKE3D.rbf` generado a `dist/_Other/DUKE3D.rbf`.
 
 `-wrapper` compila solo el wrapper HPS. `-game` compila solo el engine y luego
 prepara el runtime ARM asociado. Por defecto, `-game` usa compilacion
@@ -134,8 +134,8 @@ luego recompila el wrapper antes de preparar el runtime ARM.
 
 # Compilar el proyecto Quartus desde fpga/ y generar el RBF canónico
 pushd fpga
-quartus_sh --flow compile DN3D
-quartus_cpf -c -o bitstream_compression=on ../build/quartus-root/DN3D.sof ../dist/_Other/DN3D.rbf
+quartus_sh --flow compile DUKE3D
+quartus_cpf -c -o bitstream_compression=on ../build/quartus-root/DUKE3D.sof ../dist/_Other/DUKE3D.rbf
 popd
 
 # Empaquetar release
@@ -147,14 +147,14 @@ popd
 
 El proyecto Quartus vive en `fpga/`. Sus salidas de compilación van a
 `build/quartus-root/`, y el único artefacto RBF canónico del repo es
-`dist/_Other/DN3D.rbf`.
+`dist/_Other/DUKE3D.rbf`.
 
-`deploy-to-mister.sh` despliega exclusivamente `dist/_Other/DN3D.rbf`.
+`deploy-to-mister.sh` despliega exclusivamente `dist/_Other/DUKE3D.rbf`.
 Si ese archivo no existe, el script avisa y omite el core FPGA.
 
 `build-armhf.sh all` también deja un runtime ARM privado en
-`build/armhf/lib/` y parchea `MiSTer_DN3D` y `DN3D-mister` para cargar ese
-loader desde `/media/fat/games/DN3D/lib`. Eso evita depender de la versión de
+`build/armhf/lib/` y parchea `Mister_duke3d` y `duke3d-mister` para cargar ese
+loader desde `/media/fat/games/DUKE3D/lib`. Eso evita depender de la versión de
 glibc instalada en la MiSTer.
 
 `./tools/build-armhf.sh wrapper` compila el wrapper full directamente desde
@@ -184,3 +184,4 @@ Ver `LICENSES/` para el texto completo.
 - [3s-mister-arm](https://github.com/kimchiman52/3s-mister-arm) — segundo ejemplo del mismo patrón
 - Duke Nukem 3D (fuentes y ports comunitarios) — referencia de código y comportamiento del juego
 - Motor base técnico del port anterior — referencia de integración ARM/software renderer
+

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build-armhf.sh — compila MiSTer_DN3D para ARM hard-float (armhf)
+# build-armhf.sh — compila Mister_duke3d para ARM hard-float (armhf)
 #
 # Requiere Docker o un sysroot Debian Bullseye armhf. Inspirado en el
 # toolchain de sonic-mania-mister.
@@ -7,7 +7,7 @@
 # Uso:
 #   ./tools/build-armhf.sh setup        # instalar toolchain (una vez)
 #   ./tools/build-armhf.sh wrapper      # compilar el wrapper HPS desde src/mister-wrapper-hps
-#   ./tools/build-armhf.sh engine       # compilar solo DN3D-mister
+#   ./tools/build-armhf.sh engine       # compilar solo duke3d-mister
 #   ./tools/build-armhf.sh clean        # limpiar artefactos de compilacion del game
 #   ./tools/build-armhf.sh clean-wrapper # limpiar artefactos de compilacion del wrapper
 #   ./tools/build-armhf.sh test-video   # compilar herramienta de diagnóstico de video
@@ -35,8 +35,8 @@ WRAPPER_FULL_BUILD_DIR="${ROOT_DIR}/build/mister-wrapper-hps"
 DIST_DIR="${ROOT_DIR}/dist"
 RUNTIME_DIR="${BUILD_DIR}/lib"
 RUNTIME_SRC_DIR="${MISTER_ARM_RUNTIME_SRC:-/usr/arm-linux-gnueabihf/lib}"
-RUNTIME_INTERPRETER="/media/fat/games/DN3D/lib/ld-linux-armhf.so.3"
-RUNTIME_RPATH="/media/fat/games/DN3D/lib:/lib:/usr/lib"
+RUNTIME_INTERPRETER="/media/fat/games/DUKE3D/lib/ld-linux-armhf.so.3"
+RUNTIME_RPATH="/media/fat/games/DUKE3D/lib:/lib:/usr/lib"
 
 RUNTIME_LIBS=(
     ld-linux-armhf.so.3
@@ -118,33 +118,33 @@ cmd_runtime() {
     echo "[runtime] Preparando runtime ARM privado para MiSTer..."
     require_runtime_tools
     stage_runtime_libs
-    patch_runtime_binary "${BUILD_DIR}/MiSTer_DN3D"
-    patch_runtime_binary "${BUILD_DIR}/DN3D-mister"
+    patch_runtime_binary "${BUILD_DIR}/Mister_duke3d"
+    patch_runtime_binary "${BUILD_DIR}/duke3d-mister"
     echo "[runtime] OK: ${RUNTIME_DIR}/ + ELF parcheados para usar ${RUNTIME_INTERPRETER}"
 }
 
 # --------------------------------------------------------------------------
 cmd_wrapper() {
-    echo "[wrapper] Compilando MiSTer_DN3D wrapper desde src/mister-wrapper-hps..."
+    echo "[wrapper] Compilando Mister_duke3d wrapper desde src/mister-wrapper-hps..."
     mkdir -p "${BUILD_DIR}"
     mkdir -p "${WRAPPER_FULL_BUILD_DIR}"
 
-    make -C "${WRAPPER_FULL_SRC_DIR}" -f Makefile.DN3D \
+    make -C "${WRAPPER_FULL_SRC_DIR}" -f Makefile.duke3d \
         BASE="${CROSS_PREFIX%?}"
 
-    cp -f "${WRAPPER_FULL_SRC_DIR}/bin/MiSTer_DN3D" "${WRAPPER_FULL_BUILD_DIR}/MiSTer_DN3D"
-    cp -f "${WRAPPER_FULL_SRC_DIR}/bin/MiSTer_DN3D" "${BUILD_DIR}/MiSTer_DN3D"
-    ${STRIP} "${BUILD_DIR}/MiSTer_DN3D"
-    echo "[wrapper] OK: ${BUILD_DIR}/MiSTer_DN3D"
+    cp -f "${WRAPPER_FULL_SRC_DIR}/bin/Mister_duke3d" "${WRAPPER_FULL_BUILD_DIR}/Mister_duke3d"
+    cp -f "${WRAPPER_FULL_SRC_DIR}/bin/Mister_duke3d" "${BUILD_DIR}/Mister_duke3d"
+    ${STRIP} "${BUILD_DIR}/Mister_duke3d"
+    echo "[wrapper] OK: ${BUILD_DIR}/Mister_duke3d"
 }
 
 # --------------------------------------------------------------------------
 cmd_engine() {
-    echo "[engine] Compilando DN3D-mister (JFDuke3D)..."
+    echo "[engine] Compilando duke3d-mister (JFDuke3D)..."
 
-    DN3D_SRC="${ROOT_DIR}/src/DN3D"
+    DN3D_SRC="${ROOT_DIR}/src/DUKE3D"
     if [ ! -d "${DN3D_SRC}" ] || [ -z "$(ls -A "${DN3D_SRC}" 2>/dev/null)" ]; then
-        echo "[engine] ERROR: src/DN3D/ está vacío."
+        echo "[engine] ERROR: src/DUKE3D/ está vacío."
         echo "  Inicializa el submódulo: git submodule update --init --recursive"
         exit 1
     fi
@@ -229,22 +229,22 @@ cmd_engine() {
         SDL_LFLAGS="${SDL_LFLAGS_VAL}" \
         duke3d
 
-    cp -f "${DN3D_SRC}/duke3d" "${BUILD_DIR}/DN3D-mister"
-    ${STRIP} "${BUILD_DIR}/DN3D-mister"
-    echo "[engine] OK: ${BUILD_DIR}/DN3D-mister"
+    cp -f "${DN3D_SRC}/duke3d" "${BUILD_DIR}/duke3d-mister"
+    ${STRIP} "${BUILD_DIR}/duke3d-mister"
+    echo "[engine] OK: ${BUILD_DIR}/duke3d-mister"
 }
 
 # --------------------------------------------------------------------------
 cmd_clean() {
     echo "[clean] Limpiando artefactos del game (JFDuke3D)..."
 
-    DN3D_SRC="${ROOT_DIR}/src/DN3D"
+    DN3D_SRC="${ROOT_DIR}/src/DUKE3D"
     if [ -d "${DN3D_SRC}" ] && [ -n "$(ls -A "${DN3D_SRC}" 2>/dev/null)" ]; then
         make -C "${DN3D_SRC}" clean || true
         make -C "${DN3D_SRC}/jfbuild" clean || true
     fi
 
-    rm -f "${BUILD_DIR}/DN3D-mister"
+    rm -f "${BUILD_DIR}/duke3d-mister"
     echo "[clean] OK"
 }
 
@@ -253,11 +253,11 @@ cmd_clean_wrapper() {
     echo "[clean-wrapper] Limpiando artefactos del wrapper..."
 
     if [ -d "${WRAPPER_FULL_SRC_DIR}" ] && [ -n "$(ls -A "${WRAPPER_FULL_SRC_DIR}" 2>/dev/null)" ]; then
-        make -C "${WRAPPER_FULL_SRC_DIR}" -f Makefile.DN3D clean || true
+        make -C "${WRAPPER_FULL_SRC_DIR}" -f Makefile.duke3d clean || true
     fi
 
-    rm -f "${BUILD_DIR}/MiSTer_DN3D"
-    rm -f "${WRAPPER_FULL_BUILD_DIR}/MiSTer_DN3D"
+    rm -f "${BUILD_DIR}/Mister_duke3d"
+    rm -f "${WRAPPER_FULL_BUILD_DIR}/Mister_duke3d"
     echo "[clean-wrapper] OK"
 }
 
@@ -271,8 +271,8 @@ cmd_test_video() {
         -o "${BUILD_DIR}/test-video"
 
     echo "[test-video] OK: ${BUILD_DIR}/test-video"
-    echo "[test-video] Copia a MiSTer: scp ${BUILD_DIR}/test-video root@<IP>:/media/fat/games/DN3D/"
-    echo "[test-video] Uso en MiSTer: /media/fat/games/DN3D/test-video [bars|checker|solid-red|solid-blue]"
+    echo "[test-video] Copia a MiSTer: scp ${BUILD_DIR}/test-video root@<IP>:/media/fat/games/DUKE3D/"
+    echo "[test-video] Uso en MiSTer: /media/fat/games/DUKE3D/test-video [bars|checker|solid-red|solid-blue]"
 }
 
 # --------------------------------------------------------------------------
@@ -298,3 +298,4 @@ case "${1:-help}" in
         exit 1
         ;;
 esac
+
